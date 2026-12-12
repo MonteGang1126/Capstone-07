@@ -57,17 +57,6 @@ function chatPage() {
 }
 
 // ---------------- Залилангийн AI тайлбар ----------------
-function scamAI() {
-  const b = $('#scanAI'); if (!b) return;
-  b.addEventListener('click', async () => {
-    const out = $('#scanOut');
-    out.style.display = ''; out.innerHTML = '<span class="spin"></span> AI шинжилж байна';
-    b.disabled = true;
-    try { const r = await postJSON('/api/ai/scam', {text: b.dataset.text}); out.textContent = r.text; }
-    catch (e) { out.textContent = 'Сервертэй холбогдож чадсангүй.'; }
-    b.remove();
-  });
-}
 
 // ---------------- Хуулах ----------------
 function copyText(id, btn) {
@@ -97,4 +86,3 @@ function drawDebtChart() {
 }
 if ($('#chart')) { drawDebtChart(); new ResizeObserver(drawDebtChart).observe($('#chart')); }
 if ($('#askbar')) chatPage();
-scamAI();

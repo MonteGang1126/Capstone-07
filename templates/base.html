@@ -9,6 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  {% block head %}{% endblock %}
   <script>if (window.self !== window.top) document.documentElement.classList.add('in-frame');</script>
 </head>
 <body class="{% block bodyclass %}{% endblock %}">
@@ -22,7 +23,8 @@
     <a href="{{ url_for('loans') }}" class="{{ 'on' if ep in ('loans', 'loan_edit') }}">{{ icon('loans') }}<span>Зээл</span></a>
     <a href="{{ url_for('plan') }}" class="{{ 'on' if ep == 'plan' }}">{{ icon('plan') }}<span>Төлөвлөгөө</span></a>
     <a href="{{ url_for('budget') }}" class="{{ 'on' if ep == 'budget' }}">{{ icon('budget') }}<span>Төсөв</span></a>
-    <a href="{{ url_for('shield') }}" class="{{ 'on' if ep == 'shield' }}">{{ icon('shield') }}<span>Залилан</span></a>
+    <a href="{{ url_for('zalilan.shield') }}" class="{{ 'on' if request.blueprint == 'zalilan' }}">{{ icon('shield') }}<span>Залилан</span></a>
+    <a href="{{ url_for('advice_home') }}" class="{{ 'on' if ep in ('advice_home', 'advice_cat', 'advice_guide') }}">{{ icon('bulb') }}<span>Зөвлөгөө</span></a>
     <a href="{{ url_for('profile') }}" class="{{ 'on' if ep == 'profile' }}">{{ icon('me') }}<span>Би</span></a>
   </nav>
   <a class="aibtn" href="{{ url_for('chat') }}">{{ icon('chat') }} AI туслах</a>
