@@ -33,6 +33,10 @@ gunicorn app:app --preload --workers 2 --threads 4 --timeout 120 --bind 0.0.0.0:
 (`Procfile`-д бэлэн.) Серверийн орчны хувьсагчид `DATABASE_URL`, `ADMIN_PASSWORD`, `SECRET_KEY` (заавал),
 `ANTHROPIC_API_KEY`-г тохируулна. **`FLASK_DEBUG`-ийг сервер дээр хэзээ ч бүү тавь.**
 
+**Render:** репод `render.yaml` бий. Render → **New → Blueprint** → репогоо сонгоно → `DATABASE_URL` (Supabase),
+`ADMIN_PASSWORD`, `ANTHROPIC_API_KEY`-г оруулна (`SECRET_KEY` автоматаар үүснэ). Free түвшинд диск түр зуурынх тул
+`DATABASE_URL`-гүй бол өгөгдөл deploy бүрт устна; 15 минут хандалтгүй бол унтаж, дараагийн хандалтад ~1 минут сэрнэ.
+
 ## Supabase холбох
 1. [supabase.com](https://supabase.com)-д төсөл үүсгэнэ.
 2. **Connect** → **Session pooler** холболтын мөрийг (URI) хуулна. `[YOUR-PASSWORD]`-ийн оронд нууц үгээ `[ ]` хаалтгүй бичнэ.

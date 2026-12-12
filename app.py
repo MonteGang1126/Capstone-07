@@ -33,6 +33,7 @@ if not os.environ.get("SECRET_KEY"):
                        "дахин асаахад session (хэрэглэгчийн uid, админ нэвтрэлт) алга болно.")
 app.permanent_session_lifetime = timedelta(days=180)
 app.config.update(SESSION_COOKIE_HTTPONLY=True, SESSION_COOKIE_SAMESITE="Lax",
+                  SESSION_COOKIE_SECURE=bool(os.environ.get("RENDER")),  # Render дээр зөвхөн HTTPS
                   MAX_CONTENT_LENGTH=15 * 1024 * 1024)  # ЗМС-ийн PDF
 app.teardown_appcontext(db.close)
 app.register_blueprint(admin_bp)
