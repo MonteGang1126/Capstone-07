@@ -1,0 +1,33 @@
+{% extends "admin/base.html" %}
+{% from "admin/_macros.html" import csrf with context %}
+{% block title %}Хэрэглэгчид{% endblock %}
+{% block content %}
+<div class="head">
+  <h1>👥 Хэрэглэгчид <small class="muted">(нийт {{ total }})</small></h1>
+  <form method="get" class="form" style="display:flex;gap:8px"><input name="q" value="{{ q }}" placeholder="Нэвтрэх нэрээр хайх"><button class="btn">Хайх</button></form>
+</div>
+<p class="muted small">Зөвхөн нэвтрэх нэр, нууц үгийн hash хадгална — и-мэйл, утас, жинхэнэ нэр, РД байхгүй. Нууц үгийг харах боломжгүй; мартсан хэрэглэгчид «Нууц үг шинэчлэх»-ээр түр нууц үг өгнө.</p>
+<section class="card scroll">
+  <table>
+    <tr><th>Нэвтрэх нэр</th><th>Бүртгүүлсэн</th><th>Сүүлд нэвтэрсэн</th><th>Зөвшөөрөл</th><th>Мэдээлэл</th><th>Төлөв</th><th></th></tr>
+    {% for r in rows %}
+    {% set qa = ('?q=' ~ q) if q else '' %}
+    <tr>
+      <td><b>{{ r.username }}</b></td>
+      <td class="small">{{ r.created_at }}</td>
+      <td class="small">{{ r.last_login or '—' }}</td>
+      <td>{% if r.consent.data %}<span class="tag ok">шинжилгээ</span>{% endif %}{% if r.consent.cib %}<span class="tag">ЗМС</span>{% endif %}{% if r.consent.ai %}<span class="tag">AI</span>{% endif %}{% if not r.consent %}<span class="tag off">зөвшөөрөөгүй</span>{% endif %}</td>
+      <td class="small">{{ r.loans }} зээл{% if r.income %} · орлоготой{% endif %}{% if r.report_loaded %} · лавлагаа ✓{% endif %}{% if r.advisor %} · <b>зөвлөх {{ r.advisor }}</b>{% endif %}
+        {% if r.loans %}<br><a href="{{ url_for('admin.data', table='loans') }}" class="small">зээлүүд →</a>{% endif %}</td>
+      <td>{% if not r.active %}<span class="tag off">Хаагдсан</span>{% elif r.locked_until %}<span class="tag warn">Түгжигдсэн</span>{% else %}<span class="tag ok">Идэвхтэй</span>{% endif %}</td>
+      <td class="actions">
+        <form method="post" action="{{ url_for('admin.user_action', user_id=r.id, action='reset_password') }}{{ qa }}" class="inline" data-confirm="«{{ r.username }}»-д түр нууц үг үүсгэх үү?">{{ csrf() }}<button class="btn sm">Нууц үг шинэчлэх</button></form>
+        {% if r.locked_until %}<form method="post" action="{{ url_for('admin.user_action', user_id=r.id, action='unlock') }}{{ qa }}" class="inline">{{ csrf() }}<button class="btn sm">Түгжээ авах</button></form>{% endif %}
+        <form method="post" action="{{ url_for('admin.user_action', user_id=r.id, action='toggle') }}{{ qa }}" class="inline">{{ csrf() }}<button class="btn sm">{{ 'Түр хаах' if r.active else 'Идэвхжүүлэх' }}</button></form>
+        <form method="post" action="{{ url_for('admin.user_action', user_id=r.id, action='delete') }}{{ qa }}" class="inline" data-confirm="«{{ r.username }}» болон түүний бүх мэдээллийг бүрмөсөн устгах уу?">{{ csrf() }}<button class="btn sm danger">Устгах</button></form>
+      </td>
+    </tr>
+    {% else %}<tr><td colspan="7" class="muted">Хэрэглэгч алга</td></tr>{% endfor %}
+  </table>
+</section>
+{% endblock %}

@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% from "_macros.html" import back with context %}
+{% block title %}Эрсдэлийн загвар v3{% endblock %}
+{% block content %}
+{% set r = F.risk() %}{% set P = WM.perf %}{% set B = WM.bands_oot %}
+{{ back('index', '← Нүүр') }}
+<h1>Эрсдэлийн загвар v3</h1>
+<p class="sub">{{ WM.note }} Сургалт {{ '{:,}'.format(WM.n.train) }}, тест {{ '{:,}'.format(WM.n.test) }}, OOT {{ '{:,}'.format(WM.n.oot) }} (2024.07–12). Dependent: 12 сард 90+ хоног. ЗМС-ийн эрсдэлийн оноо ба зээлийн жин хоёул энэ загвараас гарна.</p>
+
+<div class="kpis k3">
+  <div class="kpi"><span>Таны оноо</span><b>{{ r.score }}</b></div>
+  <div class="kpi"><span>12 сарын 90+ магадлал</span><b>{{ r.pd|pct }}</b></div>
+  <div class="kpi"><span>Бүлэг</span><b>{{ BANDS[r.band][1] }}</b></div>
+</div>
+
+<div class="card"><b>Таны {{ r.parts|length }} хувьсагч</b>
+  <div class="cmp" style="grid-template-columns:minmax(0,1.6fr) auto auto"><b>Хувьсагч</b><b>Таны утга</b><b>Алдсан оноо</b>
+  {% for p in r.parts %}<div>{{ p.n }}</div><div class="num">{{ p.d }}</div><b class="num {{ 'neg' if p.p < 0 }}">{{ p.p }}</b>{% endfor %}</div>
+  <p class="note">«Алдсан оноо» = тухайн хувьсагчийн хамгийн сайн бүлгээс хэдэн оноо дутуу байгаа нь. Оноо = {{ WM.score0 }} + {{ WM.pdo }}/ln2 · ln(сайн:муу ÷ {{ WM.odds0 }}), 300–850.</p>
+</div>
+
+<div class="card"><b>Загварын гүйцэтгэл (OOT)</b>
+  <div class="cmp" style="grid-template-columns:minmax(0,1.6fr) auto auto"><b>Загвар</b><b>Gini</b><b>KS</b>
+    <div>v3 scorecard (апп ашиглана)</div><b class="num">{{ P.scorecard_v3.oot.gini|pct }}</b><div class="num">{{ P.scorecard_v3.oot.ks|pct }}</div>
+    <div>Бүх нэр дэвшигч хувьсагч</div><div class="num">{{ P.all_21_vars.oot.gini|pct }}</div><div class="num">{{ P.all_21_vars.oot.ks|pct }}</div>
+    <div>v2 (чулуу)</div><div class="num">{{ P.v2_5_stones.oot.gini|pct }}</div><div class="num">{{ P.v2_5_stones.oot.ks|pct }}</div></div>
+  <p class="note">Gini 95% CI {{ WM.ci_oot.gini[0]|pct }}–{{ WM.ci_oot.gini[1]|pct }}. PSI {{ WM.psi_score_train_vs_oot }}. Дундаж PD {{ WM.mean_pd_vs_actual_oot.after_recal|pct }}, бодит {{ WM.mean_pd_vs_actual_oot.actual|pct }}.</p>
+</div>
+
+<div class="card"><b>5 бүлэг (OOT)</b>
+  <div class="cmp" style="grid-template-columns:minmax(0,1.4fr) auto auto auto"><b>Бүлэг</b><b>Оноо</b><b>Хувь</b><b>90+ хувь</b>
+  {% set cu = WM.score_cuts %}
+  {% for b in B %}<div>{% if loop.index0 == 'ABCDE'.index(r.band) %}<b>→ {{ b.level }}</b>{% else %}{{ b.level }}{% endif %}</div>
+    <div class="num">{% if loop.first %}≥ {{ cu[0] }}{% elif loop.last %}&lt; {{ cu[-1] }}{% else %}{{ cu[loop.index0] }}–{{ cu[loop.index0 - 1] - 1 }}{% endif %}</div>
+    <div class="num">{{ b.share|pct }}</div><b class="num">{{ b.bad_rate|pct }}</b>{% endfor %}</div>
+</div>
+
+<div class="card"><b>Сонгогдсон хувьсагч ({{ WM.variables|length }} / {{ WM.candidates|length }})</b>
+  <div class="cmp" style="grid-template-columns:minmax(0,1.6fr) auto auto auto"><b>Хувьсагч</b><b>β</b><b>IV</b><b>VIF</b>
+  {% for v in WM.variables %}<div>{{ v.label }} <span class="sub">· {{ WM.cats[v.cat] }}</span></div><div class="num">{{ '%.3f'|format(v.beta) }}</div><div class="num">{{ '%.2f'|format(v.iv) }}</div><div class="num">{{ v.vif }}</div>{% endfor %}</div>
+  <p class="note">{{ WM.candidates|length }} хувьсагч (PDF-д байхгүй хэтрэлтийн хоног, 12 сарын түүхийг хассан) → монотон WoE → IV ≥ 0.02 → WoE корреляц &lt; 0.7 → forward selection → p &lt; 0.05 → логистик регресс. Синтетик өгөгдөл; бодит ЗМС экспортоор дахин сургана (model/README.md).</p>
+</div>
+{% endblock %}

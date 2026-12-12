@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf with context %}
+{% block title %}Өрөөс гарах төлөвлөгөө{% endblock %}
+{% block content %}
+{% set m = F.M() %}{% set P = F.plan %}{% set e = m.e %}{% set L = C.LIMITS %}
+{% set base = F.sim(base=True) %}{% set full = F.sim_plan() %}
+{% set other = F.sim_plan('avalanche' if P.strategy == 'snowball' else 'snowball') %}
+{% set cash1 = m.inc - m.pay - (e.need + e.family + e.want * (1 - P.cut / 100)) %}
+{% set ns = namespace(save=0, extra=0) %}
+{% for l in F.loans if F.restr_on(l) and F.r48ok(l) and l.bal > 0 %}{% set c = F.cmp48(l) %}{% set ns.save = ns.save + c.save %}{% set ns.extra = ns.extra + c.extra %}{% endfor %}
+{% set cash2 = cash1 + ns.save %}
+<section class="hero hsec"><h1>Өрөөс гарах төлөвлөгөө</h1><div class="sub">Бүх зээлээ хаах хугацаа</div>
+  <div class="hbig" style="color:var(--gold)">{{ full.free|when if full.free else '5 жилд багтахгүй' }}</div>
+  <div class="kpis"><div class="kpi"><span>Өөрчлөлтгүй бол</span><b class="s">{{ base.free|when if base.free else '5 жилд багтахгүй' }}</b></div><div class="kpi"><span>Хүүгийн хэмнэлт</span><b class="s" style="color:#8fe0b5">{{ [base.ti - full.ti, 0]|max|fmtk }}</b></div></div>
+</section>
+<div class="kpis k1"><div class="kpi"><span>Сарын үлдэгдэл: одоо → төлөвлөгөөгөөр</span><b class="s"><span class="{{ 'neg' if m.cash < 0 else 'pos' }}">{{ m.cash|fmts }}</span> → <span class="{{ 'neg' if cash2 < 0 else 'pos' }}">{{ cash2|fmts }}</span></b></div></div>
+<div class="pan" style="font-size:14px">Өөрчлөлтгүй бол 2 жилийн дараа өр <b class="num neg">{{ base.ser[24].d|fmtk }}</b> үлдэнэ. Төлөвлөгөөгөөр нийт хүү <b class="num">{{ full.ti|fmtk }}</b>.</div>
+
+<div class="step" id="s1"><div class="steplab">Алхам 1 · үнэгүй</div><h2>Зарлагаа цэгцлэх</h2>
+  <form method="post">{{ csrf() }}<input type="hidden" name="anchor" value="s1">
+    <label for="cut" style="font-size:14px">«Хүсэл» зарлагаа <b id="cutv">{{ P.cut|int }}</b>% танах ({{ e.want|fmtk }} → {{ (e.want * (1 - P.cut / 100))|fmtk }})</label>
+    <input id="cut" name="cut" type="range" min="0" max="70" step="5" value="{{ P.cut|int }}" data-out="cutv" onchange="this.form.requestSubmit()">
+  </form>
+  {% if e.risk %}<div style="font-size:14px">Бооцоо, тоглоомын {{ e.risk|fmtk }}-ийг 0 болгоно.</div>{% endif %}
+  {% set mis = [] %}{% for l in F.loans if l.bal > 0 and F.misaligned(l) %}{% set _ = mis.append(l.lender) %}{% endfor %}
+  {% if mis %}<div style="font-size:14px;margin-top:8px"><b>{{ mis|length }} зээлийн</b> төлөх өдрийг цалингийн дараах {{ (F.p.payday % 30) + 2 }}-нд шилжүүлэх хүсэлт гаргах: {{ mis|join(', ') }}.</div>{% endif %}
+  <div class="row" style="margin-top:10px;font-size:14px"><span>Энэ алхмын дараах сарын үлдэгдэл</span><b class="num {{ 'neg' if cash1 < 0 else 'pos' }}">{{ cash1|fmts }}</b></div>
+  {% if cash1 < 0 %}<p class="note">Зөвхөн зарлага танах хангалтгүй тул 2-р алхмыг үзээрэй.</p>{% endif %}
+</div>
+
+<div class="step" id="s2"><div class="steplab">Алхам 2 · нийт хүү нэмэгдэнэ</div><h2>{{ L.restr_months|int }} сарын бүтцийн өөрчлөлт</h2>
+  <form method="post" data-autosubmit>{{ csrf() }}<input type="hidden" name="restr_form" value="1"><input type="hidden" name="anchor" value="s2">
+    {% if show_letter %}<input type="hidden" name="letter" value="1">{% endif %}
+    {% for l in F.loans if F.r48ok(l) and l.bal > 0 %}{% set c = F.cmp48(l) %}{% set T = F.t(l) %}
+    <label class="tog"><input type="checkbox" name="r{{ l.id }}" {{ 'checked' if F.restr_on(l) }}><div style="flex:1"><b>{{ l.lender }}</b> <span class="sub">· {{ T.title }}{{ ' · тодруулах' if T.r48 == 'ask' }}</span>
+      <div class="cmp"><span></span><span>Одоо</span><span>{{ L.restr_months|int }} сар</span><div>Сарын төлбөр</div><b class="num">{{ l.pay|fmtk }}</b><b class="num">{{ c.p|fmtk }}</b><div>Нийт хүү</div><b class="num">{{ c.now|fmtk }}</b><b class="num">{{ c.nw|fmtk }}</b></div></div></label>
+    {% else %}<p class="sub">Бүтцийн өөрчлөлт хийх боломжтой зээл алга.</p>{% endfor %}
+  </form>
+  <div class="row" style="font-size:14px;margin-top:6px"><span>Сард чөлөөлөгдөх</span><b class="num pos">+{{ ns.save|fmtk }}</b></div>
+  <div class="row" style="font-size:14px"><span>Нийт хүү нэмэгдэх</span><b class="num neg">+{{ ns.extra|fmtk }}</b></div>
+  <p class="note">Хэвийн төлж чадаж байвал сунгах хэрэггүй. Шийдвэрийг банк гаргана.</p>
+  {% if show_letter %}
+    <a class="btn" href="{{ url_for('plan') }}#s2">Хүсэлтийн загварыг хаах</a>
+    <pre class="letter" id="letterTxt">{{ F.letter() }}</pre>
+    <button class="btn sm" type="button" onclick="copyText('letterTxt', this)" style="margin-top:8px">Хуулах</button>
+  {% else %}<a class="btn" href="{{ url_for('plan', letter=1) }}#s2">Банкинд өгөх хүсэлтийн загвар</a>{% endif %}
+</div>
+
+<div class="step" id="s3"><div class="steplab">Алхам 3 · илүү мөнгөөр өр хаах</div><h2>Өр хаах дараалал</h2>
+  <form method="post" class="seg">{{ csrf() }}<input type="hidden" name="anchor" value="s3">
+    <button name="strategy" value="snowball" class="{{ 'on' if P.strategy == 'snowball' }}">Жижгээс нь</button>
+    <button name="strategy" value="avalanche" class="{{ 'on' if P.strategy == 'avalanche' }}">Өндөр хүүгээс</button>
+  </form>
+  <p style="font-size:14px;margin:10px 0 0">{{ 'Бага үлдэгдэлтэйг эхэлж хаана.' if P.strategy == 'snowball' else 'Өндөр хүүтэйг эхэлж хаана.' }} Нийт төлөх хүү: <b class="num">{{ full.ti|fmtk }}</b> (нөгөө аргаар {{ other.ti|fmtk }}).</p>
+  <ol class="order">
+    {% set rows = [] %}{% for l in F.loans if l.bal > 0 %}{% set _ = rows.append({'l': l, 'm': full.paid.get(l.id, 99)}) %}{% endfor %}
+    {% for o in rows|sort(attribute='m') %}<li><span>{{ o.l.lender }} <span class="sub">· {{ F.t(o.l).short }}</span></span><b class="num">{{ o.m|when if o.m != 99 else '—' }}</b></li>{% endfor %}
+  </ol>
+  <div class="sub" style="margin-top:14px">Нийт өр ба хуримтлал (сая ₮), сараар</div>
+  <div class="fig"><svg id="chart" aria-label="Нийт өрийн төсөөлөл" data-series='{{ F.chart()|tojson }}'></svg></div>
+  <div class="lgd"><span><i style="background:var(--red)"></i>Юу ч өөрчлөхгүй бол</span><span><i style="background:var(--slate)"></i>Төлөвлөгөөгөөр</span><span><i style="background:var(--ok)"></i>Хуримтлал</span></div>
+  {% if full.short %}<p class="note neg">Эхний {{ full.short }} сард мөнгө дутна — хүн зөвлөхтэй ярилцахыг зөвлөж байна.</p>{% endif %}
+</div>
+
+<div class="pan" style="margin-top:22px"><b>Хүн зөвлөхтэй ярилцах</b><p style="font-size:14px;margin:4px 0 0">Төлөвлөгөө бүтэхгүй байвал зөвлөх үнэгүй туслана.</p>
+  <form method="post" action="{{ url_for('advisor') }}">{{ csrf() }}<button class="btn sm" style="margin-top:10px">Цаг товлох</button></form></div>
+{% endblock %}

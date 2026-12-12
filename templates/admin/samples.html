@@ -1,0 +1,24 @@
+{% extends "admin/base.html" %}
+{% from "admin/_macros.html" import del_btn, status with context %}
+{% block title %}Жишээ хэрэглэгч{% endblock %}
+{% block content %}
+<div class="head">
+  <h1>👤 Жишээ хэрэглэгч</h1>
+  <a class="btn primary" href="{{ url_for('admin.sample_edit') }}">+ Шинэ жишээ</a>
+</div>
+<p class="muted">«Мэдээллээ хэрхэн оруулах вэ?» дэлгэцэнд харагдах зохиомол хэрэглэгчид (демо, туршилт).</p>
+<section class="card">
+  <table>
+    <tr><th>#</th><th>ID</th><th>Нэр</th><th>Тайлбар</th><th>Цалин</th><th>Зээл</th><th>Төлөв</th><th></th></tr>
+    {% for k, s in items.items() %}
+    <tr>
+      <td class="muted">{{ s.sort }}</td><td><code>{{ k }}</code></td>
+      <td><a href="{{ url_for('admin.sample_edit', key=k) }}"><b>{{ s.name }}</b></a></td>
+      <td class="muted small">{{ s.description }}</td><td>{{ '{:,.0f}'.format(s.income) }}₮</td><td>{{ s.loans|length }}</td>
+      <td>{{ status(s.active) }}</td>
+      <td class="actions"><a class="btn sm" href="{{ url_for('admin.sample_edit', key=k) }}">Засах</a>{{ del_btn(url_for('admin.sample_delete', key=k), s.name) }}</td>
+    </tr>
+    {% else %}<tr><td colspan="8" class="muted">Хоосон</td></tr>{% endfor %}
+  </table>
+</section>
+{% endblock %}

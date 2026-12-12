@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Миний зээлүүд{% endblock %}
+{% block content %}
+{% set act = F.loans|selectattr('bal', 'gt', 0)|list %}
+<section class="hero hsec"><h1>Миний зээлүүд</h1><div class="sub">Нийт үлдэгдэл</div><div class="hbig num">{{ F.loans|sum(attribute='bal')|fmtk }}</div>
+  <div class="kpis k3"><div class="kpi"><span>Сард төлөх</span><b>{{ F.loans|sum(attribute='pay')|fmtk }}</b></div><div class="kpi"><span>Зээл</span><b>{{ act|length }}</b></div><div class="kpi"><span>Зээлдүүлэгч</span><b>{{ act|map(attribute='lender')|unique|list|length }}</b></div></div>
+</section>
+{% for l in F.loans %}{% set T = F.t(l) %}
+<a class="loan" href="{{ url_for('loan_edit', loan_id=l.id) }}">
+  <div class="row"><b>{{ l.lender }}</b><b class="num">{{ l.bal|fmt }}</b></div>
+  <div class="sub">{{ T.title }}</div>
+  <div class="grid2"><span>Хүү</span><b class="num">сарын {{ '%g'|format(l.rate) }}%</b><span>Сарын төлбөр</span><b class="num">{{ l.pay|fmt }}</b><span>Үлдсэн хугацаа</span><b>{{ (l.months ~ ' сар') if l.months else 'эргэлтийн' }}</b><span>Төлөх өдөр</span><b>{{ l.due }}-нд</b></div>
+  <div class="lmeta">{% if not T.get('bureau', True) %}<span class="chip">ЗМС-д бүртгэлгүй</span>{% endif %}{% if l.od %}<span class="chip hi">{{ l.od }} хоног хэтэрсэн</span>{% endif %}{% if l.rate >= C.LIMITS.high_rate %}<span class="chip hi">Өндөр хүү</span>{% endif %}{% if F.misaligned(l) %}<span class="chip md">Цалингаас өмнө</span>{% endif %}{% if T.r48 == 'yes' %}<span class="chip ok">{{ C.LIMITS.restr_months|int }} сар боломжтой</span>{% elif T.r48 == 'ask' %}<span class="chip">{{ C.LIMITS.restr_months|int }} сар: тодруулах</span>{% endif %}</div>
+</a>
+{% else %}<p class="sub" style="margin-top:14px">Одоогоор зээл оруулаагүй байна.</p>{% endfor %}
+<a class="btn pri" href="{{ url_for('loan_edit') }}">+ Зээл нэмэх</a>
+<a class="btn" href="{{ url_for('loan_edit', type='personal') }}">+ ЗМС-д бүртгэлгүй зээл нэмэх (хувь хүн, ломбард г.м.)</a>
+<p class="note">ЗМС-д бүртгэлгүй зээл таны мөнгөн урсгал, өр/орлого, төлөвлөгөөнд орно. Харин ЗМС-ийн эрсдэлийн оноо, зээлийн жинд орохгүй, учир нь эдгээр загвар зөвхөн ЗМС-ийн мэдээллээр сургагдсан.</p>
+{% if F.loans and not F.p.income %}<a class="btn" href="{{ url_for('source') }}#income">Орлого оруулах</a>{% endif %}
+<p class="note">{{ C.LIMITS.restr_months|int }} сарын бүтцийн өөрчлөлт: Монголбанкны 2026.11.03-ны шийдвэр, өр-орлогын харьцааны хязгаарт хамаарах хэрэглээний зээлд. ББСБ, апп зээлд хамаарах эсэхийг зээлдүүлэгчээсээ тодруулна уу.</p>
+{% endblock %}

@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="ob">
+<div class="ob-art"><svg viewBox="0 0 340 170" role="img" aria-label="Жинлүүр: нэг талд өр, нөгөө талд амьдрал">
+<rect x="0" y="0" width="340" height="170" rx="18" fill="var(--panel)"/>
+<path d="M170 30v112M120 150h100" stroke="var(--ink)" stroke-width="4" stroke-linecap="round"/>
+<g><path d="M60 62L280 48" stroke="var(--ink)" stroke-width="4" stroke-linecap="round"/><circle cx="170" cy="55" r="7" fill="var(--ink)"/>
+<path d="M60 62l-26 44M60 62l26 44M280 48l-26 44M280 48l26 44" stroke="var(--mute)" stroke-width="1.5"/>
+<path d="M28 106h64a32 14 0 0 1-64 0z" fill="var(--red)" opacity=".9"/>
+<rect x="38" y="80" width="44" height="9" rx="2" fill="var(--red)"/><rect x="42" y="70" width="40" height="9" rx="2" fill="var(--red)" opacity=".8"/><rect x="36" y="90" width="46" height="9" rx="2" fill="var(--red)" opacity=".7"/>
+<path d="M248 92h64a32 14 0 0 1-64 0z" fill="var(--slate)"/>
+<path d="M262 90v-14l18-12 18 12v14z" fill="var(--slate)" opacity=".75"/><rect x="275" y="80" width="10" height="10" fill="var(--paper)"/></g>
+<text x="60" y="140" text-anchor="middle" font-size="13" fill="var(--mute)" font-family="Nunito,sans-serif">өр</text>
+<text x="280" y="140" text-anchor="middle" font-size="13" fill="var(--mute)" font-family="Nunito,sans-serif">амьдрал</text></svg></div>
+<h1>Өрийн дарамтаас гарах таны хувийн төлөвлөгөө</h1>
+<p class="sub" style="font-size:15px;margin-top:10px">Бүх зээлээ нэг дор хараад, алийг нь эхэлж төлөхөө мэдээрэй.</p>
+<ul><li>Шинэ зээл санал болгохгүй</li><li>Зөвлөмж бүр яагаад гэдгээ тайлбарлана</li><li>Шийдвэрийг та өөрөө гаргана</li></ul>
+<a class="btn pri" href="{{ url_for('auth.register') }}">Бүртгүүлж эхлэх</a>
+<a class="btn" href="{{ url_for('auth.login') }}">Би бүртгэлтэй — нэвтрэх</a>
+<p class="note">Зөвхөн нэвтрэх нэр, нууц үг хэрэгтэй. И-мэйл, утас, регистрийн дугаар асуухгүй.</p>
+</div>
+{% endblock %}

@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% from "_macros.html" import back with context %}
+{% block title %}Төрөл ба зөвлөмжийн дүрэм{% endblock %}
+{% block content %}
+{% set sg = F.segment() %}{% set fired = F.recommend()|map(attribute='id')|list %}
+{% set sd = {} %}{% for t in SEG.types %}{% set _ = sd.update({t.key: t}) %}{% endfor %}
+{{ back() }}
+<h1>Төрөл ба зөвлөмжийн дүрэм</h1>
+<p class="sub" style="margin-top:8px">Хүн бүрт ижил зөвлөмж өгөхгүй: эхлээд зан төлөвийн төрлийг дүрмээр тогтоож, дараа нь таарсан дүрмүүдийг төрөлд нь тохируулан эрэмбэлнэ (төрөлд тохирвол +15).</p>
+
+<div class="step"><div class="steplab">1 · Төрөл (эрэмбээр, эхний таарсан нь үндсэн)</div><h2>8 зан төлөвийн төрөл</h2>
+  <div class="cmp"><span>Төрөл</span><span>Синтетик хувь</span><span>Муу хувь</span>
+  {% for k in seg_order %}{% set name = C.SEGMENTS.get(k, {}).get('name', k) %}
+    <div>{% if k == sg.k %}<b>→ {{ name }}</b>{% else %}{{ name }}{% endif %}</div><div class="num">{{ sd[k].share|pct if k in sd }}</div><b class="num">{{ sd[k].bad_rate|pct if k in sd }}</b>
+  {% endfor %}</div>
+  {% if sg.why %}<p class="note">Таны үндсэн төрөл «{{ sg.n }}»: {{ sg.why|join('; ') }}.{% if sg.tags %} Хоёрдогч: {{ sg.tags|join(', ') }}.{% endif %}</p>{% endif %}
+  {% if SEG.types %}  {% set rates = SEG.types|map(attribute='bad_rate')|list %}
+  <p class="note">50,000 синтетик харилцагч дээр төрөл бүрийн 12 сарын муу хувь {{ rates|min|pct }}–{{ rates|max|pct }} хооронд ялгаатай. KMeans (k={{ SEG.k }}) кластерчлалтай тохирол: ARI {{ SEG.ari }}, цэвэр байдал {{ SEG.purity|pct }}.</p>{% endif %}
+</div>
+
+<div class="step"><div class="steplab">2 · Зөвлөмжийн дүрэм ({{ C.REC_RULES|length }})</div><h2>Нөхцөл → зөвлөмж</h2>
+  {% for rid, r in C.REC_RULES.items() %}
+  <div class="tog" style="align-items:flex-start;cursor:default"><span class="chip {{ 'ok' if rid in fired }}" style="flex:none">{{ '✓ таарсан' if rid in fired else rid }}</span>
+    <div style="flex:1;font-size:14px"><b>{{ r.cond }}</b><div class="sub">ач холбогдол {{ r.pri }} · {{ r.cat }}{{ ' · идэвхгүй' if not r.active }}</div></div></div>
+  {% endfor %}
+  <p class="note">Дүрмийн ач холбогдол, идэвхийг админ панелаас (/admin → Төрөл ба дүрэм) өөрчилнө.</p>
+</div>
+{% endblock %}

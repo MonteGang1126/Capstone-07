@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf with context %}
+{% block title %}AI туслах{% endblock %}
+{% block content %}
+<div class="row"><h1 style="font-size:24px">AI туслах</h1><span class="chip {{ 'ok' if ai_ok }}">{{ 'AI зөвшөөрөлтэй' if ai_ok else 'Дүрмийн горим' }}</span></div>
+<p class="sub" style="margin-top:6px">Зөвлөмж өгнө, шийдвэрийг та гаргана. Бүх тоог апп-ын тооцоолуураас авна.</p>
+{% if not ai_ok %}
+<div class="pan" style="font-size:14px">AI-д зөвшөөрөл өгөөгүй тул бэлэн асуултад дүрмээр хариулна.
+  <form method="post" action="{{ url_for('consent_ai_on') }}">{{ csrf() }}<button class="btn sm" style="margin-top:8px">AI зөвшөөрөл өгөх</button></form></div>
+{% endif %}
+<div class="msgs" id="msgs" style="margin-top:14px">
+  <div class="msg assistant">Сайн байна уу{{ ', ' ~ F.p.name if F.p.name }}! Би таны зээл, төсвийг харж байна. Юу асуух вэ?</div>
+  {% for c in msgs %}<div class="msg {{ c.role }}">{{ c.content }}{% if c.rule %}<small>Дүрмийн хариулт</small>{% endif %}</div>{% endfor %}
+</div>
+<div class="chips">{% for q in C.CHAT_QUESTIONS %}<button type="button" data-q="{{ q }}">{{ q }}</button>{% endfor %}</div>
+<form class="ask" id="askbar"><input placeholder="Асуултаа бичнэ үү" aria-label="Асуулт" autocomplete="off" maxlength="1000"><button class="btn pri sm">Илгээх</button></form>
+{% if msgs %}<form method="post" action="{{ url_for('chat_clear') }}" data-confirm="Чатын түүхийг устгах уу?">{{ csrf() }}<button class="btn sm">Түүх цэвэрлэх</button></form>{% endif %}
+{% endblock %}

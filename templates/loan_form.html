@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf, back with context %}
+{% block title %}{{ 'Зээл нэмэх' if is_new else 'Зээл засах' }}{% endblock %}
+{% block content %}
+{% set to_src = request.args.get('next') == 'source' %}{% if to_src %}{{ back('source', '← Мэдээлэл оруулах') }}{% else %}{{ back('loans', '← Зээлүүд') }}{% endif %}
+<h1>{{ 'Зээл нэмэх' if is_new else 'Зээл засах' }}</h1>
+<form method="post" id="lf">
+  {{ csrf() }}{% if to_src %}<input type="hidden" name="next" value="source">{% endif %}
+  <label class="f">Зээлдүүлэгч <input name="lender" value="{{ loan.lender }}" required maxlength="40"></label>
+  <p class="note informal" style="margin-top:4px">Хувь хүнээс авсан бол хүний нэрийг бүү бич — «Найз», «Хамаатан», «Хамт ажилладаг» гэх мэтээр тэмдэглэнэ.</p>
+  <label class="f">Төрөл <select name="type">{% for k, t in C.LOAN_TYPES.items() %}<option value="{{ k }}" {{ 'selected' if loan.type == k }}>{{ t.title }}</option>{% endfor %}</select></label>
+  <label class="f">Үлдэгдэл, ₮ <input name="bal" type="number" min="0" step="any" value="{{ loan.bal|int }}"></label>
+  <label class="f">Сарын хүү, % <input name="rate" type="number" min="0" max="10" step="0.1" value="{{ loan.rate }}"></label>
+  <label class="f">Үлдсэн хугацаа, сар (карт бол 0) <input name="months" type="number" min="0" max="120" value="{{ loan.months }}"></label>
+  <label class="f">Сарын төлбөр, ₮ <input name="pay" type="number" min="0" step="any" value="{{ loan.pay|int if loan.pay else '' }}"></label>
+  <p class="note" style="margin-top:4px">Хоосон орхивол үлдэгдэл, хүү, хугацаанаас тооцно.</p>
+  <label class="f">Төлөх өдөр <input name="due" type="number" min="1" max="31" value="{{ loan.due }}"></label>
+  <label class="f">Хугацаа хэтэрсэн хоног <input name="od" type="number" min="0" value="{{ loan.od }}"></label>
+  <div class="bureau-only">
+  <div class="steplab" style="margin-top:16px">ЗМС-ийн лавлагаанаас (эрсдэлийн оноонд)</div>
+  <label class="f">Олгосноос хойш, сар <input name="opened" type="number" min="0" value="{{ loan.opened if loan.opened is not none else '' }}"></label>
+  <label class="f">Сүүлийн 12 сарын хамгийн их хэтрэлт, хоног <input name="worst12" type="number" min="0" value="{{ loan.worst12 }}"></label>
+  <label class="f">Картын лимит, ₮ (зөвхөн карт) <input name="limit" type="number" min="0" step="any" value="{{ loan.limit|int }}"></label>
+  <label class="ck"><input type="checkbox" name="restr" {{ 'checked' if loan.restr }}><span>Энэ зээлд бүтцийн өөрчлөлт хийлгэсэн</span></label>
+  </div>
+  <p class="note informal">ЗМС-д бүртгэлгүй зээл: мөнгөн урсгал, өр/орлого, төлөвлөгөөнд орно; ЗМС-ийн оноо, зээлийн жинд орохгүй. Хүүгүй бол 0 гэж бичнэ.</p>
+  <button class="btn pri">Хадгалах</button>
+</form>
+{% if not is_new %}
+<form method="post" action="{{ url_for('loan_delete', loan_id=loan.id) }}" data-confirm="Энэ зээлийг устгах уу?">{{ csrf() }}{% if to_src %}<input type="hidden" name="next" value="source">{% endif %}<button class="btn danger">Устгах</button></form>
+{% endif %}
+{% endblock %}
+{% block scripts %}
+<script>
+  // ЗМС-д бүртгэлгүй төрөлд ЗМС-ийн талбаруудыг нууна
+  const INFORMAL = {{ C.LOAN_TYPES.items()|rejectattr('1.bureau')|map(attribute='0')|list|tojson }};
+  const sel = document.querySelector('#lf select[name=type]');
+  const upd = () => { const inf = INFORMAL.includes(sel.value);
+    document.querySelector('.bureau-only').style.display = inf ? 'none' : '';
+    document.querySelectorAll('.informal').forEach(e => e.style.display = inf ? '' : 'none'); };
+  sel.addEventListener('change', upd); upd();
+</script>
+{% endblock %}

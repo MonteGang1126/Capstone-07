@@ -1,0 +1,121 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf, icon with context %}
+{% block title %}Мэдээлэл оруулах{% endblock %}
+{% block content %}
+<h1>Мэдээллээ оруулах</h1>
+<p class="sub" style="margin-top:8px">Апп таны банкны данс руу шууд нэвтрэхгүй. Доорх хэсгүүдийг бөглөөд «Үргэлжлүүлэх» дарна уу.</p>
+
+{# ---------------- 1. ЗМС-ийн лавлагаа ---------------- #}
+<section id="report" class="sec {{ 'off' if not st.cib }} {{ 'err' if err.report }} {{ 'ok' if st.cib and st.report_ok }}">
+  <div class="sec-h"><span class="sec-n">1</span><h2>ЗМС-ийн зээлийн мэдээллийн лавлагаа</h2>
+    {% if not st.cib %}<span class="chip">Зөвшөөрөөгүй</span>{% elif st.report_ok %}<span class="chip ok">✓ Оруулсан</span>{% else %}<span class="chip hi">Заавал</span>{% endif %}</div>
+  {% if not st.cib %}
+    <p class="sub">Та лавлагаа ашиглахыг зөвшөөрөөгүй тул энэ хэсэг идэвхгүй. Зээлээ доор гараар оруулна.</p>
+    <div class="opt" aria-disabled="true"><span class="ic">{{ icon('doc') }}</span><span><b>ЗМС-ийн лавлагаа оруулах (PDF эсвэл зураг)</b><span>Идэвхгүй</span></span></div>
+    <p class="note" style="pointer-events:auto;opacity:1"><a href="{{ url_for('consent_page') }}">Зөвшөөрлөө өөрчлөх</a></p>
+  {% else %}
+    <p class="sub">e-Mongolia-аас татсан PDF (эсвэл BurenScore, Sainscore-ийн зураг). Зөвхөн зээлийн мэдээллийг уншиж хадгална — РД, овог, нэр, хаяг зэрэг хувийн мэдээллийг огт хадгалахгүй, файлыг хадгалахгүй.</p>
+    {% if err.report %}<p class="errmsg">⚠️ {{ err.report }}</p>{% endif %}
+      <form method="post" action="{{ url_for('source_upload') }}" enctype="multipart/form-data">{{ csrf() }}
+        <label class="opt"><span class="ic">{{ icon('doc') }}</span><span><b>{{ 'Лавлагааг дахин оруулах' if st.report_ok else 'ЗМС-ийн лавлагаа оруулах (PDF эсвэл зураг)' }}</b>
+          <span>{{ 'Дахин оруулбал ЗМС-ийн зээлүүд шинэчлэгдэнэ, гараар оруулсан зээл хэвээр үлдэнэ' if st.report_ok else 'Файл сонгоход шууд уншина' }}</span></span>
+          <input type="file" name="report" accept="application/pdf,.pdf,image/*" hidden onchange="this.form.querySelector('.busy').style.display='';this.form.submit()"></label>
+        <div class="pan busy" style="display:none"><span class="spin"></span> Лавлагааг уншиж байна…</div>
+      </form>
+    {% if not st.ai %}
+      <p class="note">e-Mongolia-аас татсан PDF-ийг <b>AI-гүйгээр</b>, сервер дээр шууд уншина. Зураг, скан PDF уншихад AI зөвшөөрөл хэрэгтэй.</p>
+      <form method="post" action="{{ url_for('consent_ai_on') }}">{{ csrf() }}<input type="hidden" name="next" value="/source#report"><button class="btn sm">Зургаар оруулах бол AI зөвшөөрөл өгөх</button></form>
+    {% endif %}
+  {% endif %}
+</section>
+
+{# ---------------- 2. Гараар зээл оруулах ---------------- #}
+<section id="manual" class="sec {{ 'err' if err.manual }} {{ 'ok' if not st.cib and st.loans_ok }}">
+  <div class="sec-h"><span class="sec-n">2</span><h2>Зээлээ гараар оруулах</h2>
+    {% if st.cib %}<span class="chip">Нэмэлт</span>{% elif st.loans_ok %}<span class="chip ok">✓ {{ F.loans|length }} зээл</span>{% else %}<span class="chip hi">Заавал</span>{% endif %}</div>
+  <p class="sub">{% if st.cib %}ЗМС-д бүртгэгддэггүй зээлээ энд нэмнэ: <b>хувь хүнээс авсан</b>, ломбард, хадгаламж зээлийн хоршоо г.м.{% else %}Бүх зээлээ (банк, ББСБ, апп, карт, хувь хүнээс авсан) нэг бүрчлэн оруулна.{% endif %}</p>
+  {% if err.manual %}<p class="errmsg">⚠️ {{ err.manual }}</p>{% endif %}
+
+  {% for l in F.loans %}{% set T = F.t(l) %}
+  <div class="lrow"><div><b>{{ l.lender }}</b> <span class="sub">· {{ T.title }}</span>
+      {% if not T.get('bureau', True) %}<span class="chip">ЗМС-д бүртгэлгүй</span>{% endif %}
+      {% if '(хамтран)' in l.lender %}<span class="chip hi">Хамтран зээлдэгч</span><div class="sub">Та өөрөө төлдөггүй бол «Засах» → устгаж жагсаалтаас хасна уу.</div>{% endif %}
+      <div class="sub num">{{ l.bal|fmt }} · сард {{ l.pay|fmt }}{% if l.od %} · <span class="neg">{{ l.od }} хоног хэтэрсэн</span>{% endif %}</div></div>
+    <a class="btn sm" href="{{ url_for('loan_edit', loan_id=l.id, next='source') }}">Засах</a></div>
+  {% endfor %}
+
+  <details class="addloan" {{ 'open' if (not st.cib and not st.loans_ok) or err.manual }}>
+    <summary class="btn">+ {{ 'ЗМС-д бүртгэлгүй зээл нэмэх' if st.cib else 'Зээл нэмэх' }}</summary>
+    <form method="post" action="{{ url_for('loan_edit') }}" class="card">
+      {{ csrf() }}<input type="hidden" name="next" value="source">
+      {% set dt = 'personal' if st.cib else 'bank_consumer' %}
+      <label class="f">Төрөл <select name="type">{% for k, t in C.LOAN_TYPES.items() %}<option value="{{ k }}" {{ 'selected' if k == dt }}>{{ t.title }}</option>{% endfor %}</select></label>
+      <label class="f">Зээлдүүлэгч <input name="lender" required maxlength="40" placeholder="{{ 'Найз, Хамаатан, ломбард… (хүний нэр бүү бич)' if st.cib else 'Хаан банк, Покет…' }}"></label>
+      <div class="g2">
+        <label class="f">Үлдэгдэл, ₮ <input name="bal" type="number" min="0" step="any" required></label>
+        <label class="f">Сарын хүү, % <input name="rate" type="number" min="0" max="10" step="0.1" value="{{ '0' if st.cib else '1.8' }}"></label>
+        <label class="f">Үлдсэн хугацаа, сар <input name="months" type="number" min="0" max="120" value="12"></label>
+        <label class="f">Сарын төлбөр, ₮ <input name="pay" type="number" min="0" step="any" placeholder="хоосон бол тооцно"></label>
+        <label class="f">Төлөх өдөр <input name="due" type="number" min="1" max="31" value="{{ F.p.payday }}"></label>
+        <label class="f">Хэтэрсэн хоног <input name="od" type="number" min="0" value="0"></label>
+      </div>
+      <button class="btn pri">Зээл хадгалах</button>
+    </form>
+  </details>
+</section>
+
+{# ---------------- 3. Орлого ---------------- #}
+<section id="income" class="sec {{ 'err' if err.income }} {{ 'ok' if st.income_ok }}">
+  <div class="sec-h"><span class="sec-n">3</span><h2>Сарын орлого</h2>
+    {% if st.income_ok %}<span class="chip ok">✓ {{ F.p.income|fmtk }}</span>{% else %}<span class="chip hi">Заавал</span>{% endif %}</div>
+  <p class="sub">Нийгмийн даатгалын лавлагааны PDF-ээс автоматаар тооцуулах (зөвшөөрөлтэй бол), эсвэл доор гараар оруулна. Аль алинаар нь оруулсан ч доорх дүнг засаж болно.</p>
+  {% if err.income %}<p class="errmsg">⚠️ {{ err.income }}</p>{% endif %}
+  {% if st.ndsh %}
+    <form method="post" action="{{ url_for('source_income_upload') }}" enctype="multipart/form-data">{{ csrf() }}
+      <label class="opt"><span class="ic">{{ icon('doc') }}</span><span><b>Нийгмийн даатгалын лавлагаа оруулах (PDF)</b>
+        <span>e-Mongolia → «Нийгмийн даатгалын шимтгэл төлөлтийн лавлагаа». AI-гүйгээр уншина, зөвхөн орлогын дүнг хадгална.</span></span>
+        <input type="file" name="ndsh" accept="application/pdf,.pdf" hidden onchange="this.form.querySelector('.busy').style.display='';this.form.submit()"></label>
+      <div class="pan busy" style="display:none"><span class="spin"></span> Лавлагааг уншиж байна…</div>
+    </form>
+  {% else %}
+    <div class="opt" aria-disabled="true"><span class="ic">{{ icon('doc') }}</span><span><b>Нийгмийн даатгалын лавлагаа оруулах (PDF)</b><span>Зөвшөөрөөгүй — орлогоо доор гараар оруулна</span></span></div>
+    <p class="note" style="pointer-events:auto;opacity:1"><a href="{{ url_for('consent_page') }}">Зөвшөөрлөө өөрчлөх</a></p>
+  {% endif %}
+  <details {{ "open" if not st.ndsh }} style="margin-top:12px"><summary class="note" style="cursor:pointer"><b>{{ "Цалингаас өөр орлого нэмэх, цалин орох өдөр, хадгаламж" if st.ndsh else "Гараар оруулах" }}</b></summary>
+  <form method="post" action="{{ url_for('source_income') }}">
+    {{ csrf() }}
+    {% if st.ndsh %}<p class="note">Цалин: <b>{{ F.p.salary|fmtk if F.p.salary else "НДШ-ийн лавлагаагаа дээр оруулна уу" }}</b> (лавлагаанаас)</p>
+    {% else %}<label class="f">Гарт олгох сарын цалингийн орлого, ₮ <input name="income" type="number" inputmode="numeric" min="0" step="10000" value="{{ (F.p.salary|int) or '' }}"></label>{% endif %}
+    <label class="f">Цалингаас өөр сарын орлого, ₮ <small>(түрээс, бизнес, тэтгэвэр г.м.; байхгүй бол 0)</small> <input name="income_other" type="number" inputmode="numeric" min="0" step="10000" value="{{ F.p.other|int }}"></label>
+    <div class="g2">
+      <label class="f">Цалин орох өдөр <input name="payday" type="number" min="1" max="31" value="{{ F.p.payday }}"></label>
+      <label class="f">Хадгаламж, нөөц мөнгө, ₮ <input name="savings" type="number" min="0" step="10000" value="{{ F.p.savings|int }}"></label>
+    </div>
+    <label class="ck"><input type="checkbox" name="drop" {{ 'checked' if F.p.drop }}><span>Сүүлийн 3 сард орлого буурсан, ажлаа алдсан эсвэл гэнэтийн том зардал гарсан</span></label>
+    <button class="btn">Орлого хадгалах</button>
+  </form>
+  </details>
+</section>
+
+<form method="post" action="{{ url_for('source_done') }}">{{ csrf() }}
+  <button class="btn pri" style="margin-top:22px">Үргэлжлүүлэх</button>
+</form>
+
+<div class="pan" style="font-size:14px;margin-top:22px"><b>🔒 Таны хувийн мэдээлэл</b>
+  <ul style="margin:6px 0 0;padding-left:18px">
+    <li>Лавлагаанаас <b>зөвхөн зээлийн мэдээллийг</b> (зээлдүүлэгч, үлдэгдэл, хүү, хугацаа, хэтрэлт) хадгална.</li>
+    <li>Нийгмийн даатгалын лавлагаанаас <b>зөвхөн сарын орлогын дүнг</b> хадгална (ажил олгогчийн нэр, дугаарыг хадгалахгүй).</li>
+    <li>Регистрийн дугаар, овог, нэр, эцэг/эхийн нэр, яс үндэс, хүйс, хаягийг <b>хадгалахгүй</b>. e-Mongolia-гийн PDF-ийг <b>AI-гүйгээр</b>, сервер дээр уншиж, хувийн мэдээллийн хэсгийг огт боловсруулахгүй.</li>
+    <li><b>PDF-ийг зөвлөж байна.</b> Зураг оруулбал (AI зөвшөөрөлтэй үед) хувийн мэдээллийг урьдчилан хасах боломжгүй тул зураг бүтнээрээ AI руу явна (бид хадгалахгүй). Боломжтой бол зургийн дээд хэсгийг тайрч оруулаарай.</li>
+    <li>Файлыг өөрийг нь хадгалахгүй. Уншаад шууд устгана.</li>
+  </ul></div>
+
+<details class="more"><summary>Демо: жишээ хэрэглэгчээр үзэх</summary>
+  {% for k, s in samples.items() %}
+  <form method="post" action="{{ url_for('source_sample', key=k) }}">{{ csrf() }}
+    <button class="opt"><span class="ic">{{ icon('me') }}</span><span><b>Жишээ: {{ s.name }}</b><span>{{ s.description }}</span></span></button>
+  </form>
+  {% endfor %}
+  <p class="note">Жишээ хэрэглэгчийг сонговол таны оруулсан мэдээллийг зохиомол өгөгдлөөр солино.</p>
+</details>
+{% endblock %}

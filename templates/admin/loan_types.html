@@ -1,0 +1,25 @@
+{% extends "admin/base.html" %}
+{% from "admin/_macros.html" import csrf with context %}
+{% block title %}Зээлийн төрөл{% endblock %}
+{% block content %}
+<h1>💳 Зээлийн төрөл</h1>
+<p class="muted">ID нь кодонд ашиглагдана (card, app, nbfi төрлүүдэд тусгай дүрэм бий). Нэр, богино нэр, 48 сарын бүтцийн өөрчлөлтийн эрх, анхны хүү, ЗМС-д бүртгэгддэг эсэхийг өөрчилж болно. ЗМС-д бүртгэлгүй төрөл ЗМС-ийн оноо, зээлийн жинд орохгүй.</p>
+<form method="post" class="form card">
+  {{ csrf() }}
+  <table>
+    <tr><th>ID</th><th>Нэр</th><th>Богино</th><th>48 сар</th><th>Анхны хүү %</th><th>ЗМС-д бүртгэгддэг</th><th>Ашигласан</th></tr>
+    {% for k, t in items.items() %}
+    <tr>
+      <td><code>{{ k }}</code></td>
+      <td><input name="{{ k }}_title" value="{{ t.title }}"></td>
+      <td><input name="{{ k }}_short" value="{{ t.short }}"></td>
+      <td><select name="{{ k }}_r48">{% for v, l in [('yes','Тийм'),('ask','Тодруулах'),('no','Үгүй')] %}<option value="{{ v }}" {{ 'selected' if t.r48 == v }}>{{ l }}</option>{% endfor %}</select></td>
+      <td><input name="{{ k }}_rate" type="number" step="0.1" min="0" value="{{ t.default_rate }}"></td>
+      <td><input type="checkbox" name="{{ k }}_bureau" {{ 'checked' if t.bureau }}></td>
+      <td class="muted">{{ used.get(k, 0) }}</td>
+    </tr>
+    {% endfor %}
+  </table>
+  <div class="form-actions"><button class="btn primary">Хадгалах</button></div>
+</form>
+{% endblock %}

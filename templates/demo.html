@@ -1,0 +1,59 @@
+{% from "_macros.html" import csrf with context %}
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Утасны харагдац · Тэнцвэр</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="demo-page">
+<div class="dstage">
+  <div class="phone" id="phone" data-device="iphone" aria-label="Тэнцвэр аппын утасны харагдац">
+    <div class="sbar" aria-hidden="true"><span>9:41</span><i class="cam"></i><span>5G ▮▮▮</span></div>
+    <iframe id="app" src="{{ start }}" title="Тэнцвэр апп"></iframe>
+  </div>
+
+  <section class="notes" aria-label="Танилцуулагчийн тэмдэглэл">
+    <div class="dtools">
+      <div class="devs" role="group" aria-label="Төхөөрөмж">
+        <button type="button" class="btn sm" data-dev="iphone">iPhone <small>393×852</small></button>
+        <button type="button" class="btn sm" data-dev="samsung">Samsung <small>360×780</small></button>
+      </div>
+      <a class="btn sm" id="toDesktop" href="{{ start }}">🖥 Энгийн харагдац</a>
+    </div>
+    <div class="ncard">
+      <form method="post" action="{{ url_for('reset') }}" data-confirm="Демог дахин эхлүүлэх үү? Энэ хөтчийн оруулсан мэдээлэл устна.">
+        {{ csrf() }}<input type="hidden" name="next" value="demo"><button class="btn sm">Демог дахин эхлүүлэх</button>
+      </form>
+    </div>
+  </section>
+</div>
+<script>
+  // Апп доторх дэлгэц солигдох бүрд «Энгийн харагдац» холбоос, URL-ыг шинэчилнэ
+  const frame = document.getElementById('app'), desk = document.getElementById('toDesktop');
+  frame.addEventListener('load', () => {
+    let doc, path;
+    try { doc = frame.contentDocument; path = frame.contentWindow.location.pathname + frame.contentWindow.location.search; } catch (e) { return; }
+    desk.href = path;
+    history.replaceState(null, '', '/demo?path=' + encodeURIComponent(path));
+  });
+  // Төхөөрөмж сонгох (iPhone / Samsung): хэмжээ, булан, камерын хэлбэр. Сонголтыг хөтөчид санана.
+  const phone = document.getElementById('phone'), devBtns = document.querySelectorAll('[data-dev]');
+  function setDev(d) {
+    phone.dataset.device = d;
+    devBtns.forEach(b => b.classList.toggle('on', b.dataset.dev === d));
+    try { localStorage.setItem('demoDevice', d); } catch (e) {}
+  }
+  devBtns.forEach(b => b.addEventListener('click', () => setDev(b.dataset.dev)));
+  let saved = null;
+  try { saved = localStorage.getItem('demoDevice'); } catch (e) {}
+  setDev(new URLSearchParams(location.search).get('device') || saved || 'iphone');
+  document.querySelectorAll('form[data-confirm]').forEach(f => f.addEventListener('submit', e => {
+    if (!confirm(f.dataset.confirm)) e.preventDefault();
+  }));
+</script>
+</body>
+</html>

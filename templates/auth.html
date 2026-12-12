@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf, logo with context %}
+{% block title %}{{ 'Бүртгүүлэх' if mode == 'register' else 'Нэвтрэх' }}{% endblock %}
+{% macro field_err(k) %}{% if errors and errors.get(k) %}<p class="errmsg" id="err-{{ k }}">⚠️ {{ errors[k] }}</p>{% endif %}{% endmacro %}
+{% macro pw_input(name, auto, minlen) -%}
+<span class="pwwrap"><input name="{{ name }}" id="{{ name }}" type="password" required minlength="{{ minlen }}" autocomplete="{{ auto }}"
+  {{ 'aria-invalid=true' if errors and errors.get(name) }}><button type="button" class="eye" data-for="{{ name }}" aria-label="Нууц үгийг харуулах">👁</button></span>
+{%- endmacro %}
+{% block content %}
+<div class="authbox">
+  <div class="authlogo">{{ logo(34) }} Тэнцвэр</div>
+  <div class="seg" role="tablist">
+    <a href="{{ url_for('auth.login', next=request.args.get('next')) }}" class="{{ 'on' if mode == 'login' }}">Нэвтрэх</a>
+    <a href="{{ url_for('auth.register') }}" class="{{ 'on' if mode == 'register' }}">Бүртгүүлэх</a>
+  </div>
+  <form method="post" class="card" id="authform" novalidate>
+    {{ csrf() }}
+    <label class="f">Нэвтрэх нэр <input name="username" value="{{ form.username }}" required autocomplete="username"
+      autocapitalize="none" spellcheck="false" maxlength="30" {{ 'autofocus' if not form.username }}
+      {{ 'aria-invalid=true' if errors and errors.get('username') }}></label>
+    {{ field_err('username') }}
+    {% if mode == 'register' %}
+      <p class="note" style="margin-top:4px">3–30 тэмдэгт: үсэг (латин эсвэл кирилл), тоо, _ . - (зай бичвэл «_» болно). Жишээ: <i>zaya88</i>, <i>Мөнх_заяа</i>.<br>
+        🔒 Утас, и-мэйл, регистрийн дугаараа бүү ашигла — бид хадгалдаггүй.</p>
+    {% endif %}
+
+    <label class="f" for="password">Нууц үг</label>
+    {{ pw_input('password', 'new-password' if mode == 'register' else 'current-password', 8 if mode == 'register' else 1) }}
+    {{ field_err('password') }}
+    {% if mode == 'register' %}
+      <p class="hint" id="h-len">Дор хаяж 8 тэмдэгт</p>
+      <label class="f" for="password2">Нууц үг давтах</label>
+      {{ pw_input('password2', 'new-password', 8) }}
+      {{ field_err('password2') }}
+      <p class="hint" id="h-match"></p>
+      <label class="ck {{ 'bad' if errors and errors.get('agree') }}"><input type="checkbox" name="agree"><span>Бид и-мэйл, утас хадгалдаггүй тул <b>нууц үгээ мартвал өөрөө сэргээх боломжгүй</b> (зөвхөн админ шинэчилнэ). Үүнийг ойлгосон.</span></label>
+      {{ field_err('agree') }}
+      <button class="btn pri">Бүртгэл үүсгэх</button>
+    {% else %}
+      <button class="btn pri">Нэвтрэх</button>
+      <p class="note">Нууц үгээ мартсан бол админд хандаж шинэчлүүлнэ. Том/жижиг үсэг, гарын хэлийг (EN/MN) шалгаарай.</p>
+    {% endif %}
+  </form>
+  <a class="back" href="{{ url_for('index') }}" style="margin-top:14px">← Эхлэл</a>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+  // 👁 нууц үгийг харуулах / нуух
+  document.querySelectorAll('.eye').forEach(b => b.addEventListener('click', () => {
+    const i = document.getElementById(b.dataset.for), show = i.type === 'password';
+    i.type = show ? 'text' : 'password'; b.textContent = show ? '🙈' : '👁';
+    b.setAttribute('aria-label', show ? 'Нууц үгийг нуух' : 'Нууц үгийг харуулах'); i.focus();
+  }));
+  // Бичих явцад урт, давталтыг шалгах (бүртгүүлэх)
+  const p1 = document.getElementById('password'), p2 = document.getElementById('password2');
+  const hl = document.getElementById('h-len'), hm = document.getElementById('h-match');
+  function upd() {
+    if (hl) { const n = p1.value.length; hl.textContent = n >= 8 ? `✓ ${n} тэмдэгт` : `Дор хаяж 8 тэмдэгт (одоо ${n})`; hl.className = 'hint ' + (n >= 8 ? 'good' : n ? 'bad' : ''); }
+    if (hm && p2) { hm.textContent = !p2.value ? '' : p1.value === p2.value ? '✓ Таарч байна' : '✗ Таарахгүй байна'; hm.className = 'hint ' + (!p2.value ? '' : p1.value === p2.value ? 'good' : 'bad'); }
+  }
+  p1 && p1.addEventListener('input', upd); p2 && p2.addEventListener('input', upd);
+  // Алдаатай эхний талбар руу очих
+  const firstBad = document.querySelector('[aria-invalid=true]'); if (firstBad) firstBad.focus();
+</script>
+{% endblock %}

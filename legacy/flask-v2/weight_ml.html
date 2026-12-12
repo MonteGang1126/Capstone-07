@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% from "_macros.html" import back with context %}
+{% block title %}Зээлийн жин: дүрэм vs ML vs кластер{% endblock %}
+{% block content %}
+{% set g = WM.gini %}{% set B = WM.bands_oot %}{% set A = WM.agreement %}
+{% macro tbl(k) %}<div class="cmp" style="grid-template-columns:minmax(0,1.4fr) auto auto"><b>Түвшин</b><b>Хувь</b><b>90+ хувь</b>{% for b in B[k] %}<div>{{ b.level }}</div><div class="num">{{ b.share|pct }}</div><b class="num">{{ b.bad_rate|pct }}</b>{% endfor %}</div>{% endmacro %}
+{{ back('weight', '← Зээлийн жин') }}
+<h1>Зээлийн жин: дүрэм vs ML vs кластер</h1>
+<p class="sub">{{ WM.note }} Сургалт {{ '{:,}'.format(WM.n.train) }}, тест {{ '{:,}'.format(WM.n.test) }}, OOT {{ '{:,}'.format(WM.n.oot) }} (2024.07–12). Dependent: 12 сард 90+ хоног.</p>
+<div class="kpis k3"><div class="kpi"><span>Дүрэм · OOT Gini</span><b>{{ g.rule.oot|pct }}</b></div><div class="kpi"><span>ML · OOT Gini</span><b style="color:var(--slate)">{{ g.ml.oot|pct }}</b></div><div class="kpi"><span>Кластер · OOT Gini</span><b>{{ g.cluster.oot|pct }}</b></div></div>
+{% set SN = {'count': 'Зээлийн олон', 'late': 'Хоцорсон төлбөр', 'size': 'Өрийн хэмжээ', 'fast': 'Түргэн зээл'} %}
+<div class="card"><b>ML (апп ашиглана): 4 чулуугаар логистик регресс</b>
+  <div class="cmp" style="grid-template-columns:minmax(0,1fr) auto">{% for s in WM.stones %}<div>{{ SN[s] }}</div><b class="num">{{ '%.3f'|format(WM.coef[s]) }}</b>{% endfor %}<div>Тогтмол</div><b class="num">{{ '%.2f'|format(WM.intercept) }}</b></div>
+  <p class="note">PD = 1/(1+e<sup>−z</sup>). Түвшин: PD &lt; {{ WM.pd_cuts|map('pct')|join(' / ') }}. Оноо = 600 + 40/ln2 · ln((1−PD)/PD ÷ 20), 300–850.</p>{{ tbl('ml') }}</div>
+<div class="card"><b>Дүрэм (гараар тавьсан зааг)</b>{{ tbl('rule') }}</div>
+<div class="card"><b>Кластер (KMeans k=5, хяналтгүй)</b>{{ tbl('cluster') }}</div>
+<div class="pan" style="font-size:14px">Гурвуулаа түвшин дээшлэх тусам 90+ хувь өсч байна (монотон: {{ 'тийм' if WM.monotone.values()|select|list|length == WM.monotone|length else 'үгүй' }}). ML ба дүрэм {{ A.same_level_ml_rule|pct }} нь ижил, {{ A.within_one_ml_rule|pct }} нь ±1 шатанд. ML ба кластерын ARI {{ '%.2f'|format(A.ari_ml_vs_cluster) }}. Синтетик өгөгдөлд «Өрийн хэмжээ»-ний нөлөө бага гарсан нь өгөгдөл үүсгэх дүрмээс шалтгаална; бодит ЗМС + орлогоор дахин сургана (model/weight_model.py).</div>
+{% endblock %}

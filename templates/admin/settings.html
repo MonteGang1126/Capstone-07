@@ -1,0 +1,68 @@
+{% extends "admin/base.html" %}
+{% from "admin/_macros.html" import csrf with context %}
+{% block title %}Тохиргоо{% endblock %}
+{% block content %}
+<h1>⚙️ Тохиргоо</h1>
+<form method="post" class="form">
+  {{ csrf() }}
+  <section class="card">
+    <h2>📏 Дүрэм, хязгаар</h2>
+    <p class="muted small">Монголбанкны журам өөрчлөгдвөл энд шинэчилнэ.</p>
+    <div class="row">{% for k, label in limit_labels.items() %}
+      <div class="f w1"><label>{{ label }}</label><input type="number" step="any" name="lim_{{ k }}" value="{{ limits[k] }}"></div>{% endfor %}</div>
+  </section>
+  <section class="card">
+    <h2>🔐 Зөвшөөрлийн текст</h2>
+    {% for k, label in [('purpose','Зорилго'),('data','Мэдээлэл'),('retention','Хугацаа'),('rights','Таны эрх')] %}
+      <div class="f"><label>{{ label }}</label><input name="consent_{{ k }}" value="{{ s.consent.get(k, '') }}"></div>{% endfor %}
+  </section>
+  <section class="card">
+    <h2>🧾 Зарлага ба чат</h2>
+    <div class="row">
+      <div class="f w1"><label>Шинэ хэрэглэгчийн зарлагын жагсаалт <small>(мөр бүр: <code>нэр | need/want/risk/family</code>)</small></label>
+        <textarea name="expense_template" rows="10">{% for n, c in s.expense_template %}{{ n }} | {{ c }}
+{% endfor %}</textarea></div>
+      <div class="f w1"><label>AI туслахын бэлэн асуултууд <small>(мөр бүр нэг)</small></label>
+        <textarea name="chat_questions" rows="5">{{ s.chat_questions|join('\n') }}</textarea>
+        <label>Апп зээлдүүлэгчид <small>(ЗМС-д [ББСБ] гэж гардаг ч апп зээл гэж ангилах нэрийн хэсэг, мөр бүр нэг)</small></label>
+        <textarea name="app_lenders" rows="4">{{ (s.app_lenders or [])|join('\n') }}</textarea>
+        <label>НДШ-ийн лавлагаа: цалин гэж тооцох даатгуулагчийн төрлийн код <small>(угтвар, мөр бүр нэг; 01 = хөдөлмөрийн гэрээт)</small></label>
+        <textarea name="ndsh_salary_codes" rows="2">{{ (s.ndsh_salary_codes or [])|join('\n') }}</textarea>
+        <label>Тусламжийн утас <small>(мөр бүр: <code>дугаар | тайлбар</code>)</small></label>
+        <textarea name="hotlines" rows="3">{% for n, l in s.hotlines %}{{ n }} | {{ l }}
+{% endfor %}</textarea></div>
+    </div>
+  </section>
+  <section class="card">
+    <h2>⚖️ Зээлийн жингийн 5 түвшин</h2>
+    <p class="muted small">Бага → өндөр дарааллаар яг 5 мөр: <code>нэр | зүйрлэл | #өнгө | мессеж</code>. Түвшний зааг (PD) <code>model/weight_model.json</code>-д.</p>
+    <textarea name="weight_levels" rows="6">{% for x in weight_levels %}{{ x.k }} | {{ x.t }} | {{ x.c }} | {{ x.m }}
+{% endfor %}</textarea>
+  </section>
+  <section class="card">
+    <h2>📱 Утасны харагдац (/demo)</h2>
+    {% set D = s.demo or {} %}
+    <div class="row">
+      <div class="f w1"><label>Шошго</label><input name="demo_tag" value="{{ D.tag }}"></div>
+      <div class="f w2"><label>Гарчиг</label><input name="demo_title" value="{{ D.title }}"></div>
+    </div>
+    <div class="f"><label>Танилцуулга</label><textarea name="demo_lead" rows="2">{{ D.lead }}</textarea></div>
+    <div class="row">
+      <div class="f w1"><label>Тоон баримт <small>(мөр бүр: <code>тоо | тайлбар</code>)</small></label>
+        <textarea name="demo_facts" rows="4">{% for b, t in D.facts or [] %}{{ b }} | {{ t }}
+{% endfor %}</textarea></div>
+      <div class="f w2"><label>Демо сценари <small>(мөр бүр нэг алхам)</small></label>
+        <textarea name="demo_steps" rows="7">{{ (D.steps or [])|join('\n') }}</textarea></div>
+    </div>
+    <div class="f"><label>Тайлбар (доод)</label><input name="demo_footnote" value="{{ D.footnote }}"></div>
+  </section>
+  <section class="card">
+    <h2>📝 Танилцуулагчийн тэмдэглэл</h2>
+    <label class="check"><input type="checkbox" name="show_notes" {{ 'checked' if s.show_notes }}> Баруун самбарт харуулах</label>
+    <p class="muted small">Мөр бүр нэг; эхний мөр нь гарчиг.</p>
+    <div class="grid2">{% for k in note_keys %}
+      <div class="f"><label><code>{{ k }}</code></label><textarea name="note_{{ k }}" rows="4">{{ (notes.get(k) or [])|join('\n') }}</textarea></div>{% endfor %}</div>
+  </section>
+  <div class="form-actions sticky"><button class="btn primary">Хадгалах</button></div>
+</form>
+{% endblock %}

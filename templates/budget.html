@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf with context %}
+{% block title %}Сарын төсөв{% endblock %}
+{% block content %}
+{% set m = F.M() %}{% set P = F.plan %}{% set e = m.e %}{% set inc = m.inc or 1 %}
+{% set full = F.sim_plan() %}
+{% set ns = namespace(living=0, rpay=0) %}
+{% for x in F.exp %}{% set ns.living = ns.living + (x.a * (1 - P.cut / 100) if x.c == 'want' else 0 if x.c == 'risk' else x.a) %}{% endfor %}
+{% for l in F.loans %}{% set ns.rpay = ns.rpay + (F.cmp48(l).p if F.restr_on(l) and F.r48ok(l) else l.pay) %}{% endfor %}
+{% macro bars(t, debt, need, want, left) %}<div class="stack"><i style="width:{{ debt / t * 100 }}%;background:var(--red)"></i><i style="width:{{ need / t * 100 }}%;background:var(--slate)"></i><i style="width:{{ want / t * 100 }}%;background:var(--slate2)"></i><i style="width:{{ [left, 0]|max / t * 100 }}%;background:var(--ok)"></i></div>{% endmacro %}
+<h1>Сарын төсөв</h1>
+<div class="card"><b>Цалингийн хуваарилалт</b>
+  <div style="font-size:14px;margin-top:10px">Одоо</div>{{ bars([inc, m.pay + e.all]|max, m.pay, e.need + e.family, e.want + e.risk, m.cash) }}
+  {% set pw = e.want * (1 - P.cut / 100) %}
+  <div style="font-size:14px;margin-top:10px">Төлөвлөгөөгөөр</div>{{ bars([inc, ns.rpay + e.need + e.family + pw]|max, ns.rpay, e.need + e.family, pw, inc - ns.rpay - ns.living) }}
+  <div class="lgd" style="margin-top:8px"><span><i style="background:var(--red)"></i>Зээл</span><span><i style="background:var(--slate)"></i>Зайлшгүй</span><span><i style="background:var(--slate2)"></i>Хүсэл</span><span><i style="background:var(--ok)"></i>Үлдэгдэл</span></div>
+  {% if m.cash < 0 %}<p class="note">Одоо зарлага цалингаас {{ (-m.cash)|fmtk }}-аар давж байна.</p>{% endif %}
+</div>
+<form method="post">
+  {{ csrf() }}
+  <label for="cut" style="display:block;font-size:14px;margin-top:16px">«Хүсэл» зарлагыг <b id="cutv">{{ P.cut|int }}</b>% танах</label>
+  <input id="cut" name="cut" type="range" min="0" max="70" step="5" value="{{ P.cut|int }}" data-out="cutv" onchange="this.form.requestSubmit()">
+  <div class="card"><div class="bud"><span class="h">Ангилал</span><span class="h" style="text-align:right">Одоо, ₮</span><span class="h" style="text-align:right">Санал</span>
+  {% for x in F.exp %}
+    <span>{{ x.k }}<br><span class="chip {{ 'hi' if x.c == 'risk' else 'md' if x.c == 'want' }}" style="margin-top:2px">{{ C.CLS.get(x.c, x.c) }}</span></span>
+    <input type="number" min="0" step="5000" name="x{{ x.id }}" value="{{ x.a|int }}" aria-label="{{ x.k }}">
+    <b class="num" style="text-align:right">{{ (x.a * (1 - P.cut / 100) if x.c == 'want' else 0 if x.c == 'risk' else x.a)|fmtk }}</b>
+  {% endfor %}
+  <b>Нийт</b><b class="num" style="text-align:right">{{ e.all|fmtk }}</b><b class="num" style="text-align:right">{{ ns.living|fmtk }}</b></div>
+  <button class="btn pri">Хадгалах</button></div>
+</form>
+{% set reach = full.ser|selectattr('s', 'ge', m.inc)|first %}
+<div class="pan"><b>Яаралтай нөөц сан</b><p style="font-size:14px;margin:4px 0 0">Зорилт: нэг сарын цалин ({{ m.inc|fmtk }}). Одоо {{ F.p.savings|fmtk }}. {% if reach %}Төлөвлөгөөгөөр <b>{{ reach.m|when }}</b> бүрдэнэ.{% else %}Эхлээд өрөө бууруулах хэрэгтэй.{% endif %}</p></div>
+{% endblock %}

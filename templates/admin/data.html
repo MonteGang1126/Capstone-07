@@ -1,0 +1,21 @@
+{% extends "admin/base.html" %}
+{% from "admin/_macros.html" import del_btn with context %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<div class="head">
+  <h1>🗂️ {{ title }} <small class="muted">(нийт {{ total }}{% if total > rows|length %}, сүүлийн {{ rows|length }}{% endif %})</small></h1>
+</div>
+<section class="card scroll">
+  {% if rows %}
+  <table class="data">
+    <tr>{% for c in cols %}<th>{{ c }}</th>{% endfor %}<th></th></tr>
+    {% for r in rows %}
+    <tr>
+      {% for c in cols %}<td>{% set v = r[c] %}{% if v is string and v|length > 140 %}<details><summary>{{ v[:80] }}…</summary>{{ v }}</details>{% else %}{{ v if v is not none else '' }}{% endif %}</td>{% endfor %}
+      <td>{{ del_btn(url_for('admin.data_delete', table=table, row_id=r[key]), 'Энэ мөр') }}</td>
+    </tr>
+    {% endfor %}
+  </table>
+  {% else %}<p class="muted">Өгөгдөл алга.</p>{% endif %}
+</section>
+{% endblock %}

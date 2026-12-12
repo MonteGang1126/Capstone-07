@@ -1,0 +1,34 @@
+{% extends "admin/base.html" %}
+{% block title %}Хяналтын самбар{% endblock %}
+{% block content %}
+<div class="head">
+  <h1>📊 Хяналтын самбар</h1>
+  <span class="tag {{ 'ok' if 'Supabase' in backend else 'warn' }}">Өгөгдлийн сан: {{ backend }}</span>
+</div>
+<div class="kpis">
+  <a class="kpi" href="{{ url_for('admin.users') }}"><b>{{ n_users }}</b><span>Бүртгэлтэй хэрэглэгч</span></a>
+  {% for t, label in tables.items() %}<a class="kpi" href="{{ url_for('admin.data', table=t) }}"><b>{{ counts[t] }}</b><span>{{ label }}</span></a>{% endfor %}
+</div>
+<div class="kpis small">
+  {% for label, n in content.items() %}<div class="kpi alt"><b>{{ n }}</b><span>{{ label }}</span></div>{% endfor %}
+</div>
+<div class="grid2">
+  <section class="card">
+    <h2>Зөвлөхийн сүүлийн хүсэлт</h2>
+    <table><tr><th>Огноо</th><th>Төрөл</th><th>Тэмдэглэл</th><th>Төлөв</th></tr>
+      {% for r in requests %}<tr><td>{{ r.created_at }}</td><td>{{ r.segment }}</td><td class="muted small">{{ r.note }}</td><td><span class="tag">{{ r.status }}</span></td></tr>
+      {% else %}<tr><td colspan="4" class="muted">Хүсэлт алга</td></tr>{% endfor %}
+    </table>
+  </section>
+  <section class="card">
+    <h2>Зээлийн төрлөөр</h2>
+    {% for t in types %}{% set lt = C.LOAN_TYPES.get(t.type) %}
+      <div class="barrow"><span>{{ lt.title if lt else t.type }}</span><b>{{ t.n }} · {{ '{:,.0f}'.format(t.bal or 0) }}₮</b></div>
+    {% else %}<p class="muted">Өгөгдөл алга</p>{% endfor %}
+  </section>
+  <section class="card">
+    <h2>Мэдээллийн эх сурвалж</h2>
+    {% for s in sources %}<div class="barrow"><span>{{ s.source or '—' }}</span><b>{{ s.n }}</b></div>{% else %}<p class="muted">Өгөгдөл алга</p>{% endfor %}
+  </section>
+</div>
+{% endblock %}

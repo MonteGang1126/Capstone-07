@@ -1,0 +1,32 @@
+{% extends "admin/base.html" %}
+{% from "admin/_macros.html" import csrf with context %}
+{% block title %}Төрөл ба зөвлөмж{% endblock %}
+{% block content %}
+<h1>🧭 Төрөл ба зөвлөмжийн дүрэм</h1>
+<p class="muted">Төрөл тогтоох нөхцөл, зөвлөмжийн текстийн логик <code>finance.py</code>-д (model/segmentation.py-тай ижил байх ёстой). Энд нэр, тайлбар, ач холбогдол, идэвхийг удирдана.</p>
+<form method="post" class="form">
+  {{ csrf() }}
+  <section class="card">
+    <h2>8 зан төлөвийн төрөл</h2>
+    <table><tr><th>Код</th><th>Нэр</th><th>Тайлбар</th></tr>
+      {% for k, s in segs.items() %}
+      <tr><td><code>{{ k }}</code></td><td><input name="seg_{{ k }}_name" value="{{ s.name }}"></td><td><input name="seg_{{ k }}_desc" value="{{ s.description }}"></td></tr>
+      {% endfor %}
+    </table>
+  </section>
+  <section class="card">
+    <h2>Зөвлөмжийн дүрэм</h2>
+    <table><tr><th>ID</th><th>Нөхцөл</th><th>Ангилал</th><th>Ач холбогдол</th><th>Идэвхтэй</th><th>Юу хийх вэ <small>(мөр бүр нэг алхам)</small></th><th>Холбоос</th></tr>
+      {% for k, r in recs.items() %}
+      <tr><td><code>{{ k }}</code></td><td class="small">{{ r.cond }}</td>
+        <td><input name="rec_{{ k }}_cat" value="{{ r.cat }}"></td>
+        <td><input type="number" name="rec_{{ k }}_pri" value="{{ r.pri }}" style="width:80px"></td>
+        <td><input type="checkbox" name="rec_{{ k }}_active" {{ 'checked' if r.active }}></td>
+        <td><textarea name="rec_{{ k }}_steps" rows="3" style="min-width:260px">{{ r.steps|join('\n') }}</textarea></td>
+        <td><select name="rec_{{ k }}_go">{% for v, l in [('', '—'), ('plan', 'Төлөвлөгөө'), ('budget', 'Төсөв'), ('loans', 'Зээл'), ('shield', 'Залилан')] %}<option value="{{ v }}" {{ 'selected' if r.go == v }}>{{ l }}</option>{% endfor %}</select></td></tr>
+      {% endfor %}
+    </table>
+  </section>
+  <div class="form-actions sticky"><button class="btn primary">Хадгалах</button></div>
+</form>
+{% endblock %}

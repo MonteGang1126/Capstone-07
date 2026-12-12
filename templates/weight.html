@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% from "_macros.html" import back, scale_svg with context %}
+{% block title %}Зээлийн жин{% endblock %}
+{% block content %}
+{% set W = F.weigh() %}{% set LV = C.WEIGHT_LEVELS %}{% set L = LV[W.lv] %}
+{{ back() }}
+<section class="wpanel"><div class="wk">Таны өрийн дарамт</div><div class="wt" style="font-size:24px">{{ L.t }}</div>
+  {{ scale_svg(W, anim) }}<div class="wm">{{ L.m }}</div>
+  <div class="wladder">{% for x in LV %}<div class="wl5{{ ' on' if loop.index0 == W.lv }}"><i style="background:{{ x.c }}"></i><span>{{ x.k }}{% if loop.index0 == W.lv %}<br>▲ та энд{% endif %}</span></div>{% endfor %}</div>
+  {% set n20 = (W.pd * 20)|jround %}
+  <div class="hbar"><div class="row"><span>Зээлийн оноо</span><b class="num">{{ W.score }} <span style="color:var(--dmute);font-weight:500">/ 850</span></b></div>
+    <div class="row" style="margin-top:4px"><span>Ирэх 12 сард 90+ хоног хоцрох магадлал</span><b class="num">{{ W.pd|pct }}</b></div>
+    <div class="ppl" role="img" aria-label="100 хүн тутмын {{ (W.pd * 100)|jround }}">{% for i in range(20) %}<i class="{{ 'on' if i < n20 }}"></i>{% endfor %}</div>
+    <div class="hsc" style="justify-content:flex-start">Тантай ижил нөхцөлтэй 20 хүн тутмын {{ n20 }} нь</div></div>
+</section>
+<p class="sub" style="margin-top:12px">Энэ бол шүүлт биш. Зээлийн төлбөрийг тань цалинтай харьцуулсан дүн бөгөөд доорх хүчин зүйл бүрийг сайжруулах тусам оноо өсч, эрсдэл буурна.</p>
+
+<h2>Өрийн дарамтад нөлөөлж буй {{ W.st|length }} хүчин зүйл</h2>
+{% for s in W.st %}
+<a class="stone" href="{{ url_for(s.go) }}"><div class="row"><b>{{ s.n }}</b>
+  <span class="pips" aria-label="{{ '%.1f'|format(s.v) }} / 4">{% for i in range(4) %}<i style="opacity:{{ [[s.v - i, 0]|max, 1]|min * 0.85 + 0.15 }}"></i>{% endfor %}<small class="sub" style="margin-left:6px">нөлөө {{ '%.2f'|format(s.c) }}</small></span></div>
+  <div class="sub">{{ s.d }}</div>{% if s.v > 0.5 %}<div class="fix">Юу хийх вэ: {{ s.fix }}</div>{% endif %}</a>
+{% endfor %}
+{% if W.top.c > 0.1 %}
+<div class="card wif"><b>Хамгийн их нөлөөлж буй нь «{{ W.top.n }}».</b> Үүнийг сайжруулбал оноо {{ W.score }} → <b class="num">{{ W.score_if }}</b>, эрсдэл {{ W.pd|pct }} → <b class="num">{{ W.pd_if|pct }}</b>{% if W.lv_if < W.lv %}, түвшин «{{ LV[W.lv_if].t }}» болно{% endif %}.</div>
+{% endif %}
+<div class="card"><b>Сард хэдэн өдөр зээлдээ ажиллаж байна вэ?</b>
+  <div class="days" aria-label="22 ажлын өдрөөс {{ W.days }} нь">{% for i in range(22) %}<i class="{{ 'd' if i < W.days }}"></i>{% endfor %}</div>
+  <div style="font-size:15px">Ажлын 22 өдрөөс <b class="num">{{ W.days }}</b> өдрийн цалин тань шууд зээлийн төлбөрт явж байна.{{ ' Үлдсэн хэдэн өдрөөр л бүх амьдралаа авч явж байна гэсэн үг.' if W.days >= 12 else ' Энэ нь өдөр тутмын амьдралд ногдох зайг багасгаж байна.' if W.days >= 7 else ' Амьдралдаа зориулах зай хангалттай байна.' }}</div>
+</div>
+<a class="btn pri" href="{{ url_for('plan') }}">Өр хаах төлөвлөгөө</a>
+{% endblock %}

@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Нэвтрэх · Тэнцвэр админ</title>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='admin.css') }}">
+</head>
+<body class="login-page">
+  <form method="post" class="login-card">
+    <div class="logo big">тэнцвэр <small>админ</small></div>
+    {% with msgs = get_flashed_messages() %}{% for m in msgs %}<div class="flash err">{{ m }}</div>{% endfor %}{% endwith %}
+    {% if disabled %}
+      <p class="muted">Админ панел идэвхжээгүй байна. <code>.env</code> файлд <code>ADMIN_PASSWORD</code> тохируулаад апп-аа дахин асаана уу.</p>
+    {% else %}
+      <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+      <label>Нууц үг</label>
+      <input type="password" name="password" autofocus required>
+      <button class="btn primary wide">Нэвтрэх</button>
+    {% endif %}
+    <a class="muted small" href="{{ url_for('index') }}">← Апп руу буцах</a>
+  </form>
+</body>
+</html>

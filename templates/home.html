@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, lvc, scale_svg, wdots with context %}
+{% block title %}Тойм{% endblock %}
+{% block content %}
+{% if not F.ready %}
+  <h1>Мэдээлэл дутуу байна</h1>
+  <p class="sub">Цалин болон зээлээ оруулбал тойм гарна.</p>
+  <a class="btn pri" href="{{ url_for('source') }}#income">Орлого оруулах</a>
+  <a class="btn" href="{{ url_for('loans') }}">Зээл оруулах</a>
+{% else %}
+{% set m = F.M() %}{% set sg = F.segment() %}{% set W = F.weigh() %}{% set WL = C.WEIGHT_LEVELS[W.lv] %}
+<section class="hero">
+  <div class="hhello">{{ greeting }}</div><div class="hname">{{ F.p.name or (session.get('user') or '')|replace('_', ' ') }}</div>
+  <a class="hw" href="{{ url_for('weight') }}"><div class="wtop"><div><div class="wk">Таны өрийн дарамт</div><div class="wt">{{ WL.t }}</div></div>{{ wdots(W) }}</div>
+    {{ scale_svg(W, anim) }}</a>
+  <div class="hfacts"><div><span>Төрөл</span><b>{{ sg.n }}</b></div><div><span>Сарын үлдэгдэл</span><b class="num" style="color:{{ '#ffb98a' if m.cash < 0 else '#8fe0b5' }}">{{ '+' if m.cash > 0 }}{{ m.cash|fmtk }}</b></div><div><span>Өр / орлого</span><b class="num">{{ m.dti|pct }}</b></div></div>
+  <div class="hbar"><div class="row"><span>Зээлийн оноо</span><b class="num">{{ W.score }} <span style="color:var(--dmute);font-weight:500">/ 850</span> <span style="color:var(--dmute);font-weight:600">(90+ эрсдэл {{ W.pd|pct }})</span></b></div>
+    <div class="tr" role="img" aria-label="Зээлийн оноо {{ W.score }}, 300–850"><i style="width:{{ [[(W.score - 300) / 5.5, 2]|max, 100]|min }}%;background:{{ WL.c }}"></i></div>
+    <div class="hsc"><span>300</span><span>850</span></div></div>
+</section>
+
+
+{% set recs = F.recommend()[:4] %}
+<div class="card"><h2 style="margin:0">Танд тохирсон {{ recs|length }} алхам</h2>
+  <div class="sub" style="margin-top:4px">Таны өр, орлого, зээлийн түүх болон «{{ sg.n }}» төрөлд үндэслэв. Алхам бүрийг дарж дэлгэрэнгүйг үзнэ.</div>
+  {% set GO = {'plan': 'Төлөвлөгөө рүү', 'budget': 'Төсөв рүү', 'loans': 'Зээлүүд рүү', 'shield': 'Залилан рүү'} %}
+  <ol class="order recs">{% for x in recs %}<li style="align-items:start"><details class="why"{{ ' open' if loop.first }}>
+    <summary>{{ x.t }}</summary>
+    <div class="recd">
+      <div class="sub"><b>Яагаад танд:</b> {{ x.w }}{% if x.fit %} Таны төрөлд онцгой тохирно.{% endif %}</div>
+      {% if x.steps %}<b>Яг юу хийх вэ:</b><ol>{% for st in x.steps %}<li>{{ st }}</li>{% endfor %}</ol>{% endif %}
+      {% if x.go in GO %}<a class="btn sm" href="{{ url_for(x.go) }}">{{ GO[x.go] }} →</a>{% endif %}
+    </div></details>
+    <span class="chip {{ {'Яаралтай':'hi','Өр':'md','Зан төлөв':'md','Нөөц':'ok'}.get(x.cat, '') }}">{{ x.cat }}</span></li>{% endfor %}</ol>
+</div>
+
+<h2>Эрсдэлийн дохио</h2>
+<div class="card" style="padding-top:4px;padding-bottom:4px">
+  {% for a in F.alerts()[:3] %}<div class="alert"><span class="dot" style="background:{{ lvc(a.lv) }}"></span><div><b>{{ a.t }}</b></div></div>
+  {% else %}<div class="alert"><span class="dot" style="background:var(--ok)"></span><div><b>Онцгой эрсдэл илэрсэнгүй</b></div></div>{% endfor %}
+</div>
+<a class="scamstrip" href="{{ url_for('shield') }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" style="flex:none;color:var(--slate)"><path d="M12 9v4M12 17h.01M10.3 3.9L2 18a2 2 0 0 0 1.7 3h16.6a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg><span>«Зээлийн эрх нээж өгнө» гэвэл залилан. <b>Мессеж шалгах</b></span></a>
+
+
+<a class="btn pri" href="{{ url_for('plan') }}">Миний төлөвлөгөөг харах</a>
+{% endif %}
+{% endblock %}

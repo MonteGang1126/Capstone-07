@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf with context %}
+{% block title %}Зөвшөөрөл{% endblock %}
+{% block content %}
+<h1>Мэдээлэл ашиглах зөвшөөрөл</h1>
+<p class="sub" style="margin-top:8px">Таны зөвшөөрлөөр л ажиллана. Сонгоогүй бол зөвшөөрөөгүйд тооцно.</p>
+<div class="pan" style="font-size:14px">
+  <b>Зорилго</b><div>{{ C.CONSENT.purpose }}</div>
+  <b style="display:block;margin-top:10px">Мэдээлэл</b><div>{{ C.CONSENT.data }}</div>
+  <b style="display:block;margin-top:10px">Хугацаа</b><div>{{ C.CONSENT.retention }}</div>
+  <b style="display:block;margin-top:10px">Таны эрх</b><div>{{ C.CONSENT.rights }}</div>
+</div>
+<form method="post" id="cf">
+  {{ csrf() }}
+  <label class="ck"><input type="checkbox" name="ai" {{ 'checked' if c.ai }}><span><b>AI-аар зөвлөмж боловсруулах</b> (сонголттой)<br><span class="sub">Асуулт, зургийг гадаадын AI үйлчилгээ рүү илгээнэ. Татгалзсан ч апп ажиллана.</span></span></label>
+  <label class="ck"><input type="checkbox" name="cib" {{ 'checked' if c.cib }}><span><b>Зээлийн мэдээллийн лавлагаа ашиглах</b> (сонголттой)<br><span class="sub">e-Mongolia, BurenScore, Sainscore-оос авсан лавлагаагаа оруулах. PDF-ийг AI-гүйгээр уншина; зөвхөн зээлийн мэдээллийг хадгалж, РД, овог, нэрийг огт хадгалахгүй.</span></span></label>
+  <label class="ck"><input type="checkbox" name="ndsh" {{ 'checked' if c.ndsh }}><span><b>Нийгмийн даатгалын лавлагаагаар орлого тооцох</b> (сонголттой)<br><span class="sub">e-Mongolia-гийн «Шимтгэл төлөлтийн лавлагаа» PDF-ээс сүүлийн саруудын цалинг AI-гүйгээр уншина. Зөвхөн сарын орлогын дүнг хадгална; РД, овог, нэр, ажил олгогчийн мэдээллийг хадгалахгүй. Зөвшөөрөөгүй бол орлогоо гараар оруулна.</span></span></label>
+  <button class="btn pri" id="go">Зөвшөөрөөд үргэлжлүүлэх</button>
+</form>
+{% endblock %}

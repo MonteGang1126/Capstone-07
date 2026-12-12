@@ -1,0 +1,30 @@
+{% extends "admin/base.html" %}
+{% from "admin/_macros.html" import csrf with context %}
+{% block title %}Жишээ хэрэглэгч{% endblock %}
+{% block content %}
+{% set s = s or {} %}
+<a class="back" href="{{ url_for('admin.samples') }}">← Жишээ хэрэглэгч</a>
+<h1>{{ s.name or '+ Шинэ жишээ' }}</h1>
+<form method="post" class="card form">
+  {{ csrf() }}
+  <div class="row">
+    <div class="f w1"><label>ID <small>(латин, жижиг үсэг)</small></label><input name="key" value="{{ key or s.key or '' }}" {{ 'disabled' if key }} required></div>
+    <div class="f w2"><label>Нэр *</label><input name="name" value="{{ s.name or '' }}" required></div>
+    <div class="f w1"><label>Эрэмбэ</label><input type="number" name="sort" value="{{ s.sort or 0 }}"></div>
+  </div>
+  <div class="f"><label>Тайлбар</label><input name="description" value="{{ s.description or '' }}"></div>
+  <div class="row">
+    <div class="f w1"><label>Сарын цалин, ₮</label><input type="number" name="income" value="{{ (s.income or 0)|int }}"></div>
+    <div class="f w1"><label>Цалингийн өдөр</label><input type="number" name="payday" min="1" max="31" value="{{ s.payday or 25 }}"></div>
+    <div class="f w1"><label>Хадгаламж, ₮</label><input type="number" name="savings" value="{{ (s.savings or 0)|int }}"></div>
+  </div>
+  <label class="check"><input type="checkbox" name="income_drop" {{ 'checked' if s.income_drop }}> Орлого буурсан</label>
+  <label class="check"><input type="checkbox" name="active" {{ 'checked' if s.active is not defined or s.active }}> Идэвхтэй</label>
+  <div class="f"><label>Зээлүүд <small>(мөр бүр: <code>зээлдүүлэгч | төрөл | үлдэгдэл | сарын хүү % | үлдсэн сар | төлөх өдөр | хэтэрсэн хоног | сарын төлбөр (0=тооцно) | олгосноос хойш сар | 12 сарын хамгийн их хэтрэлт | картын лимит</code>)</small></label>
+    <textarea name="loans" rows="7" class="mono">{% if s.loans_raw is defined %}{{ s.loans_raw }}{% else %}{% for l in s.loans or [] %}{{ l|join(' | ') }}
+{% endfor %}{% endif %}</textarea></div>
+  <div class="f"><label>Зарлага, ₮ <small>(зайгаар тусгаарлана, дараалал: {{ template|map('first')|join(', ') }})</small></label>
+    <input name="expenses" value="{% if s.expenses_raw is defined %}{{ s.expenses_raw }}{% else %}{{ (s.expenses or [])|map('int')|join(' ') }}{% endif %}"></div>
+  <div class="form-actions"><button class="btn primary">Хадгалах</button></div>
+</form>
+{% endblock %}

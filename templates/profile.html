@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf with context %}
+{% block title %}Ерөнхий мэдээлэл{% endblock %}
+{% block content %}
+<h1>Ерөнхий мэдээлэл</h1>
+<div class="card" style="font-size:14px">
+  <div class="row"><span>Сарын орлого (нийт)</span><b class="num">{{ F.p.income|fmt }}</b></div>
+  <div class="row sub"><span>Цалин</span><span class="num">{{ F.p.salary|fmt }}</span></div>
+  {% if F.p.other %}<div class="row sub"><span>Бусад орлого</span><span class="num">{{ F.p.other|fmt }}</span></div>{% endif %}
+  <div class="row"><span>Зээл</span><b class="num">{{ F.loans|length }}</b></div>
+  <a class="btn sm" href="{{ url_for('source') }}" style="margin-top:8px">Орлого, зээлийн мэдээллээ шинэчлэх (PDF / гараар)</a>
+</div>
+<form method="post">
+  {{ csrf() }}
+  <label class="f">Танд хэрхэн хандах вэ? (заавал биш) <input name="name" value="{{ F.p.name }}" autocomplete="off" maxlength="40" placeholder="Жишээ: Болор"></label>
+  <p class="note" style="margin-top:4px">🔒 Энэ нэрийг өгөгдлийн санд хадгалахгүй, зөвхөн таны хөтөчид байна. Регистр, овог, хаяг зэргийг бид асуухгүй.</p>
+  <div class="g2">
+    <label class="f">Цалин орох өдөр <input name="payday" type="number" min="1" max="31" value="{{ F.p.payday }}"></label>
+    <label class="f">Хадгаламж, нөөц мөнгө, ₮ <input name="savings" type="number" min="0" step="10000" value="{{ F.p.savings|int }}"></label>
+  </div>
+  <label class="ck" style="margin-top:8px"><input type="checkbox" name="drop" {{ 'checked' if F.p.drop }}><span>Сүүлийн 3 сард орлого буурсан, ажлаа алдсан эсвэл гэнэтийн том зардал гарсан</span></label>
+  <button class="btn pri">Хадгалах</button>
+</form>
+
+<h2>Зөвшөөрөл ба мэдээлэл</h2>
+<div class="card" style="font-size:14px">
+  <div class="row"><span>Санхүүгийн шинжилгээ</span><span class="chip ok">Зөвшөөрсөн</span></div>
+  <div class="row" style="margin-top:6px"><span>AI зөвлөмж</span><span class="chip {{ 'ok' if c.ai }}">{{ 'Зөвшөөрсөн' if c.ai else 'Үгүй' }}</span></div>
+  <div class="row" style="margin-top:6px"><span>Зээлийн лавлагаа</span><span class="chip {{ 'ok' if c.cib }}">{{ 'Зөвшөөрсөн' if c.cib else 'Үгүй' }}</span></div>
+  <div class="btrow">
+    <a class="btn" href="{{ url_for('consent_page') }}">Зөвшөөрөл өөрчлөх</a>
+    <a class="btn" href="{{ url_for('source') }}">Өөр эх сурвалж</a>
+  </div>
+  <form method="post" action="{{ url_for('reset') }}" data-confirm="Таны бүх зээл, зарлага, чатын түүх устгагдана (бүртгэл үлдэнэ). Үргэлжлүүлэх үү?">
+    {{ csrf() }}<button class="btn danger">Миний бүх мэдээллийг устгах</button>
+  </form>
+</div>
+
+<h2 id="account">Бүртгэл</h2>
+<div class="card" style="font-size:14px">
+  <div class="row"><span>Нэвтрэх нэр</span><b>{{ account.username if account else session.get('user') }}</b></div>
+  {% if account %}<div class="row" style="margin-top:6px"><span>Бүртгүүлсэн</span><span class="sub">{{ account.created_at }}</span></div>{% endif %}
+  <form method="post" action="{{ url_for('auth.logout') }}">{{ csrf() }}<button class="btn">Системээс гарах</button></form>
+  <details class="more"><summary>Нууц үг солих</summary>
+    <form method="post" action="{{ url_for('auth.change_password') }}">{{ csrf() }}
+      <label class="f">Одоогийн нууц үг <input type="password" name="old" required autocomplete="current-password"></label>
+      <label class="f">Шинэ нууц үг <input type="password" name="new" required minlength="8" autocomplete="new-password"></label>
+      <label class="f">Шинэ нууц үг давтах <input type="password" name="new2" required minlength="8" autocomplete="new-password"></label>
+      <button class="btn pri">Нууц үг солих</button>
+    </form></details>
+  <details class="more"><summary>Бүртгэлээ бүрмөсөн устгах</summary>
+    <form method="post" action="{{ url_for('auth.delete_account') }}" data-confirm="Бүртгэл болон бүх мэдээлэл бүрмөсөн устна. Буцаах боломжгүй. Үргэлжлүүлэх үү?">{{ csrf() }}
+      <label class="f">Баталгаажуулахын тулд нууц үгээ оруулна уу <input type="password" name="password" required autocomplete="current-password"></label>
+      <button class="btn danger">Бүртгэлээ устгах</button>
+    </form></details>
+</div>
+{% endblock %}
