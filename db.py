@@ -189,7 +189,8 @@ def one(sql: str, params=()):
 
 def _existing_columns(c, table):
     if IS_PG:
-        rows = c.execute("SELECT column_name AS name FROM information_schema.columns WHERE table_name = %s",
+        rows = c.execute("SELECT column_name AS name FROM information_schema.columns "
+                         "WHERE table_schema = current_schema() AND table_name = %s",  # Supabase: auth.users-ийг андуурахгүй
                          [table]).fetchall()
         return {r["name"] for r in rows}
     return {r[1] for r in c.execute(f"PRAGMA table_info({table})").fetchall()}
