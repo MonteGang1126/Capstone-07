@@ -22,7 +22,8 @@ def test_home_daily_tip_tiles_news(user):
         assert c["name"] in h and f'/advice/c/{c["id"]}' in h
     assert "11 сэдэв" in h                                               # budget ангиллын тоо
     assert content.ADVICE["news"][0]["title"] in h and 'class="zv-d f"' in h   # «Ташаа» шошго
-    assert 'class="on"' in h.split('href="/advice"', 1)[1][:40]            # «Зөвлөгөө» цэс идэвхтэй
+    assert 'class="x on"' in h.split('href="/advice"', 1)[1][:40]          # «Зөвлөгөө» цэс идэвхтэй
+    assert 'class="moretab on"' in h                                     # утсан дээр «Бусад» таб идэвхтэй
 
 
 def test_category_and_guide_pages(user):

@@ -18,7 +18,8 @@ def test_home_has_all_entry_points_inside_app_layout(user):
     assert all(f'data-kind="{k}"' in h for k in ("phone", "account", "link", "qr", "message"))
     assert "Банк хэзээ ч нууц үг асуудаггүй" in h and 'href="tel:102"' in h
     assert 'class="side"' in h and 'class="zl"' in h                    # аппын цэс + модулийн хүрээ
-    assert 'class="on"' in h.split('href="/zalilan/"', 1)[1][:40]       # «Залилан» цэс идэвхтэй
+    assert 'class="x on"' in h.split('href="/zalilan/"', 1)[1][:40]     # «Залилан» цэс идэвхтэй
+    assert 'class="moretab on"' in h and 'id="moresheet"' in h       # утсан дээр «Бусад» цэс
     assert user.get("/zalilan/static/zalilan.css").status_code == 200
     assert user.get("/zalilan/static/jsQR.js").status_code == 200
 
