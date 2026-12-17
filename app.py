@@ -372,12 +372,13 @@ def source_sample(key):
 
 
 def pdf_text(data: bytes) -> str:
-    """PDF-ээс текст гаргах (сервер дээр, файлыг хадгалахгүй)."""
+    """PDF-ээс текст гаргах (сервер дээр, файлыг хадгалахгүй). Хуудсуудыг `cib_pdf.PAGE_BREAK`-аар тусгаарлана —
+    уншигчид хуудас бүрийн хөлийг тухайн хуудсанд нь хасна. Хуудасны тоог зөвхөн CPU хамгаалалтаар хязгаарлана."""
     import io
 
     from pypdf import PdfReader
     try:
-        return "\n".join((pg.extract_text() or "") for pg in PdfReader(io.BytesIO(data)).pages[:20])
+        return cib_pdf.PAGE_BREAK.join((pg.extract_text() or "") for pg in PdfReader(io.BytesIO(data)).pages[:300])
     except Exception:  # эвдэрсэн/нууцлагдсан PDF → скан гэж үзээд AI руу файлаар нь
         return ""
 
@@ -396,6 +397,7 @@ def source_upload():
         return redirect(url_for("source", check=1) + "#report")
     data, fname = f.read(), (f.filename or "").lower()
     back = redirect(url_for("source") + "#report")
+    info = {}  # cib_pdf: уншиж чадаагүй мөрийн дугаар (хувийн мэдээлэлгүй)
     need_ai = ("Энэ файлыг дүрмээр уншиж чадсангүй — AI-аар уншихад AI зөвшөөрөл хэрэгтэй. "
                "e-Mongolia-аас татсан ЗМС-ийн лавлагааны PDF-ийг (зураг, скан биш) оруулбал AI-гүйгээр уншина.")
     try:
@@ -403,7 +405,7 @@ def source_upload():
             text = pdf_text(data)
             # Тексттэй PDF: СЕРВЕР ДЭЭР, AI-гүй, тодорхой дүрмээр уншина (cib_pdf). Зээлдэгчийн блокийг огт уншихгүй,
             # мөр бүрээс зөвхөн зээлийн талбар авна. Текстийг хадгалахгүй, гадагш илгээхгүй.
-            arr = cib_pdf.parse(text) if len(text.strip()) > 80 else None
+            arr = cib_pdf.parse(text, info) if len(text.strip()) > 80 else None
             if arr is None and len(text.strip()) > 80 and not cib_pdf.TITLE_RE.search(text):
                 flash("Энэ файл ЗМС-ийн «Зээлийн мэдээллийн лавлагаа» биш байна. e-Mongolia-аас татсан ЗМС-ийн лавлагааг оруулна уу.")
                 return back
@@ -455,6 +457,11 @@ def source_upload():
               "эс бөгөөс таны өр, сарын төлбөр бодитоос их тооцогдоно.")
     if sk["currency"]:
         flash(f"Төгрөгөөс өөр валюттай {sk['currency']} зээлийг оруулаагүй. Хүсвэл гараар нэмнэ үү.")
+    if info.get("missing"):
+        sec = {"own": "өөрийн зээл", "co_borrower": "хамтран зээлдэгч"}
+        lst = ", ".join(f"{sec.get(s, s)} №{n}" for s, n in info["missing"])
+        app.logger.warning("cib_pdf: уншаагүй мөр %s", info["missing"])  # зөвхөн хүснэгт, мөрийн дугаар
+        flash(f"⚠️ Лавлагааны {len(info['missing'])} мөрийг уншиж чадсангүй ({lst}). Тэдгээрийг доорх «Зээл нэмэх»-ээр гараар нэмнэ үү.")
     return redirect(url_for("source") + "#report")
 
 
